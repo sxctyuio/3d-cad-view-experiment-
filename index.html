@@ -11,16 +11,29 @@ p{margin:0 0 12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <h1>Phone stand</h1><p>Sample model. Drag to rotate, pinch or scroll to zoom.</p>
-<style>#view{height:52vh;min-height:280px;background:var(--card);border-radius:12px;overflow:hidden;touch-action:none}canvas{display:block}</style>
+<style>#view{height:52vh;min-height:280px;background:var(--card);border-radius:12px;overflow:hidden;touch-action:none}canvas{display:block}
+button{font:inherit;min-height:44px;padding:9px 16px;border:0;border-radius:8px;background:#d9622b;color:#fff;margin:4px 6px 4px 0}
+input{font:inherit;box-sizing:border-box;width:100%;min-height:44px;padding:8px;border-radius:8px;border:1px solid #888;background:var(--card);color:var(--fg);margin:4px 0}
+#dots i{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;background:#d9622b;border:3px solid #fff;pointer-events:none;z-index:20}
+#cam{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#menu{position:fixed;z-index:15;background:var(--card);border-radius:12px;padding:8px;box-shadow:0 4px 24px #0006;display:flex;flex-direction:column;width:170px}
+#menu[hidden]{display:none}#menu button{min-height:52px;margin:3px 0}
+#answer{white-space:pre-wrap;max-height:28vh;overflow:auto}#exit,#live{display:none}
+body.full{overflow:hidden}body.full #view{position:fixed;inset:0;height:auto;min-height:0;border-radius:0;z-index:5}
+body.full #exit{display:inline-block}body.full #hand{display:none}
+body.full #bar{position:fixed;z-index:10;left:8px;right:8px;bottom:8px}
+body.full #ai{position:fixed;z-index:11;left:8px;right:8px;top:36px}
+body.full #ai #keyrow{display:none}body.full #answer{background:var(--card);border-radius:8px;padding:0 8px}
+body.full #live{display:block;position:fixed;z-index:12;top:8px;left:12px;font-size:13px}
+body.full #status{position:fixed;z-index:12;top:8px;left:130px;right:8px;margin:0;font-size:13px;pointer-events:none}</style>
 <div id="view"></div>
-<style>#dots i{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;border:3px solid #d9622b;pointer-events:none;z-index:9}#dots i.on{background:#d9622b}#cam{position:fixed;right:8px;bottom:8px;width:120px;border-radius:8px;transform:scaleX(-1);z-index:8}</style>
-<style>#exit{display:none}body.full{overflow:hidden}body.full #view{position:fixed;inset:0;height:auto;min-height:0;border-radius:0;z-index:5}body.full #exit{display:block;position:fixed;z-index:10;margin:0;top:calc(8px + env(safe-area-inset-top));right:8px}body.full #status{position:fixed;z-index:10;top:8px;left:12px;right:90px;pointer-events:none}body.full #save,body.full #copy,body.full #msg{position:fixed;z-index:10;margin:0;bottom:12px}body.full #save{left:8px}body.full #copy{left:120px}body.full #msg{left:8px;bottom:60px}</style>
-<button id="hand">Start hand control</button><button id="exit">Exit</button><p id="status" role="status"></p>
-<p>Two raised fingertips: move them together to pan, apart or closer to zoom. One fingertip: move to rotate, hold still on a button to press it. Make a fist to lift off. Video stays on your device.</p>
+<div id="bar"><button id="hand">Start hand control</button><button id="exit">Exit</button><button id="all">Show all</button><button id="save" hidden>Save STL</button><button id="copy">Copy CAD code</button><span id="msg" role="status"></span></div>
+<span id="live">&#9679; Camera on</span><p id="status" role="status"></p>
+<div id="ai"><div id="keyrow"><input id="key" type="password" autocomplete="off" placeholder="Claude API key (sk-ant-...)" aria-label="Claude API key"></div>
+<input id="prompt" placeholder="Ask Claude to make something" aria-label="Request for Claude"><button id="talk">Talk</button><button id="send">Send</button><p id="answer" aria-live="polite"></p></div>
+<p>Hand control: one fingertip moves the pointer and rotates. Two fingertips pan and zoom. Make a fist to click where you were pointing, or to reposition. Click a part to ask about, hide or isolate it.</p>
 <video id="cam" playsinline muted hidden></video><div id="dots"></div>
-
-<style>button{font:inherit;padding:9px 16px;border:0;border-radius:8px;background:#d9622b;color:#fff;margin:8px 8px 4px 0}</style>
-<button id="save" hidden>Save STL</button><button id="copy">Copy CAD code</button><span id="msg" role="status"></span>
+<div id="menu" hidden><strong id="partname"></strong><button id="mask">Ask Claude</button><button id="mhide">Hide</button><button id="miso">Isolate</button></div>
 <style>pre{background:var(--card);padding:12px;border-radius:12px;overflow:auto;font-size:12px}</style>
 <pre id="code"></pre>
 </main>
@@ -28,56 +41,146 @@ p{margin:0 0 12px}
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id), say=t=>$('status').textContent=t, note=t=>$('msg').textContent=t;
+let renderer,scene,camera,orbit,group,parts=[],selected=null,scad='',modelName='phone stand';
+renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+$('view').append(renderer.domElement);
+scene=new THREE.Scene();
+camera=new THREE.PerspectiveCamera(35,1,1,8000);camera.position.set(-170,130,210);
+orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,35,0);orbit.update();
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-100,200,100);scene.add(sun);
+scene.add(new THREE.GridHelper(400,40,0x888888,0x888888));
+group=new THREE.Group();group.rotation.x=-Math.PI/2;scene.add(group); // parts use Z-up, like OpenSCAD
+new ResizeObserver(()=>{const {clientWidth:w,clientHeight:h}=$('view');renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}).observe($('view'));
+renderer.setAnimationLoop(()=>renderer.render(scene,camera));
 
-// side profile in mm; the viewer and the OpenSCAD code share these points
-function profile(p){
-  const a=p.angle*Math.PI/180, t=p.thick, b=t+p.slot, w=t/Math.sin(a);
-  const dx=p.back*Math.cos(a), top=t+p.back*Math.sin(a), D=Math.max(b+w+25,b+dx+w);
-  return [[0,0],[D,0],[D,t],[b+w,t],[b+w+dx,top],[b+dx,top],[b,t],[t,t],[t,t+12],[0,t+12]];
+// ---- model ----
+function standParts(){
+  const a=65*Math.PI/180,t=5,b=t+13,w=t/Math.sin(a),dx=90*Math.cos(a),top=t+90*Math.sin(a),D=Math.max(b+w+25,b+dx+w);
+  const prism=(name,points)=>({name,shape:'prism',points:points.map(p=>p.map(n=>+n.toFixed(2))),size:[75],position:[0,0,0],rotation:[0,0,0],color:'#d9622b'});
+  return [prism('Base plate',[[0,0],[D,0],[D,t],[0,t]]),prism('Back rest',[[b,t],[b+w,t],[b+w+dx,top],[b+dx,top]]),prism('Front lip',[[0,t],[t,t],[t,t+12],[0,t+12]])];
 }
-let renderer,scene,camera,orbit,mesh,geo,scad='';
-try{
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  $('view').append(renderer.domElement);
-  scene=new THREE.Scene();
-  camera=new THREE.PerspectiveCamera(35,1,1,3000);camera.position.set(-170,130,210);
-  orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,35,0);orbit.update();
-  scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
-  const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-100,200,100);scene.add(sun);
-  scene.add(new THREE.GridHelper(240,24,0x888888,0x888888));
-  mesh=new THREE.Mesh(undefined,new THREE.MeshStandardMaterial({color:0xd9622b,roughness:.6}));scene.add(mesh);
-  new ResizeObserver(()=>{const {clientWidth:w,clientHeight:h}=$('view');renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}).observe($('view'));
-  renderer.setAnimationLoop(()=>renderer.render(scene,camera));
-}catch(e){$('view').textContent='3D view is not available on this device.';}
-
-function update(){
-  const p={width:75,angle:65,back:90,slot:13,thick:5};
-  const pts=profile(p);
-  geo=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q=>new THREE.Vector2(...q))),{depth:p.width,bevelEnabled:false});
-  geo.translate(-pts[1][0]/2,0,-p.width/2);
-  if(mesh) mesh.geometry=geo;
-  scad=`// phone stand (mm)\nwidth = ${p.width};\n\nrotate([90,0,0])\n  linear_extrude(height=width, center=true)\n    polygon([\n${pts.map(q=>'      ['+q.map(n=>+n.toFixed(2)).join(', ')+']').join(',\n')}\n    ]);`;
+function geometry(p){
+  const [a,b,c]=p.size;
+  if(p.shape==='prism')return new THREE.ExtrudeGeometry(new THREE.Shape(p.points.map(q=>new THREE.Vector2(...q))),{depth:a,bevelEnabled:false}).translate(0,0,-a/2).rotateX(Math.PI/2);
+  if(p.shape==='box')return new THREE.BoxGeometry(a,b,c);
+  if(p.shape==='cylinder')return new THREE.CylinderGeometry(b,a,c,48).rotateX(Math.PI/2);
+  return new THREE.SphereGeometry(a,32,20);
+}
+function build(list){
+  select(null);
+  for(const m of parts){group.remove(m);m.geometry.dispose();m.material.dispose();}
+  parts=list.map(p=>{
+    const m=new THREE.Mesh(geometry(p),new THREE.MeshStandardMaterial({color:p.color,roughness:.6}));
+    m.position.set(...p.position);m.rotation.set(...p.rotation.map(THREE.MathUtils.degToRad),'ZYX');m.userData=p;group.add(m);return m;});
+  group.position.set(0,0,0);group.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(group),c=box.getCenter(new THREE.Vector3()),r=box.getSize(new THREE.Vector3()).length();
+  group.position.set(-c.x,-box.min.y,-c.z);
+  orbit.target.set(0,(box.max.y-box.min.y)/2,0);
+  camera.position.set(-.55,.35,.76).normalize().multiplyScalar(r*2.3).add(orbit.target);orbit.update();
+  const shape=p=>p.shape==='box'?`cube([${p.size.join(', ')}], center=true);`:p.shape==='cylinder'?`cylinder(r1=${p.size[0]}, r2=${p.size[1]}, h=${p.size[2]}, center=true);`:p.shape==='sphere'?`sphere(r=${p.size[0]});`:`rotate([90,0,0]) linear_extrude(height=${p.size[0]}, center=true) polygon(${JSON.stringify(p.points)});`;
+  scad='// units: mm\n$fn = 48;\n'+list.map(p=>`\n// ${p.name.replace(/\s+/g,' ')}\ntranslate([${p.position}]) rotate([${p.rotation}])\n  ${shape(p)}`).join('\n');
   $('code').textContent=scad;
 }
-function stl(){
-  const g=geo.index?geo.toNonIndexed():geo, v=g.attributes.position;
-  let out='solid stand\n';
-  for(let i=0;i<v.count;i+=3){
-    const tri=[0,1,2].map(k=>new THREE.Vector3(v.getX(i+k),-v.getZ(i+k),v.getY(i+k)));
-    const n=new THREE.Triangle(...tri).getNormal(new THREE.Vector3());
-    out+=`facet normal ${n.x} ${n.y} ${n.z}\nouter loop\n${tri.map(q=>`vertex ${q.x} ${q.y} ${q.z}`).join('\n')}\nendloop\nendfacet\n`;
-  }
-  return out+'endsolid stand\n';
+
+// ---- selecting parts ----
+function select(mesh,x,y){
+  selected?.material.emissive.set(0);
+  selected=mesh;orbit.enabled=!mesh; // nothing moves while a part is selected
+  $('menu').hidden=!mesh;$('prompt').placeholder=mesh?'Ask about this part':'Ask Claude to make something';
+  if(!mesh){speechSynthesis?.cancel();return;}
+  mesh.material.emissive.set(0x335577);$('partname').textContent=mesh.userData.name;
+  $('menu').style.left=Math.max(8,Math.min(x,innerWidth-200))+'px';$('menu').style.top=Math.max(8,Math.min(y,innerHeight-240))+'px';
 }
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(scad);$('msg').textContent='Copied';}catch{$('msg').textContent='Select the code below to copy it';}};
-update();
-$('save').hidden=false;
-$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([stl()],{type:'model/stl'}));a.download='phone-stand.stl';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+$('mhide').onclick=()=>{selected.visible=false;select(null);};
+$('miso').onclick=()=>{for(const m of parts)m.visible=m===selected;select(null);};
+$('mask').onclick=()=>{$('menu').hidden=true;note('');talk();};
+$('all').onclick=()=>parts.forEach(m=>m.visible=true);
+function clickAt(x,y){
+  const el=document.elementFromPoint(x,y);
+  const control=el?.closest('button,input');
+  if(control){control.tagName==='INPUT'?control.focus():control.click();return;}
+  if(el?.closest('#menu,#ai'))return;
+  if(selected){select(null);return;} // clicking away closes
+  if(el!==renderer.domElement)return;
+  const r=el.getBoundingClientRect(),ray=new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);
+  const hit=ray.intersectObjects(parts.filter(m=>m.visible))[0];
+  if(hit)select(hit.object,x,y);
+}
+let press=null; // mouse and touch clicks
+addEventListener('pointerdown',e=>press=[e.clientX,e.clientY],true);
+addEventListener('pointerup',e=>{if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>8||e.target.closest('button,input,#menu,#ai'))return;clickAt(e.clientX,e.clientY);},true);
+
+// ---- Claude ----
+const num3={type:'array',items:{type:'number'}};
+const SCHEMA={type:'object',additionalProperties:false,required:['reply','parts'],properties:{reply:{type:'string'},parts:{type:'array',items:{type:'object',additionalProperties:false,required:['name','shape','size','position','rotation','color'],properties:{name:{type:'string'},shape:{type:'string',enum:['box','cylinder','sphere']},size:num3,position:num3,rotation:num3,color:{type:'string',description:'hex such as #3377cc'}}}}}};
+const BUILD='You design small 3D printable objects from primitives. Units are mm, Z is up, the object sits on z=0. position is the CENTER of each part; rotation is degrees as in OpenSCAD. size is [x,y,z] for box, [bottom radius, top radius, height] for cylinder, [radius] for sphere. Use at most 60 named parts, each touching the rest. reply is one or two sentences to read aloud.';
+async function claude(system,text,extra){
+  const key=$('key').value.trim();
+  if(!key)throw new Error('Enter your Claude API key first.');
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-opus-5-6',max_tokens:16000,system,messages:[{role:'user',content:text}],output_config:{effort:'low',...extra}})});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error?.message||'Request failed ('+res.status+')');
+  if(data.stop_reason!=='end_turn')throw new Error('Claude did not finish ('+data.stop_reason+'). Try again.');
+  return data.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+}
+const valid=p=>p.position.length===3&&p.rotation.length===3&&p.size.length===(p.shape==='sphere'?1:3)&&p.size.every(n=>n>=0&&n<2000);
+function speak(t){$('answer').textContent=t;if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
+let busy=false;
+async function ask(){
+  const q=$('prompt').value.trim();if(!q||busy)return;
+  busy=true;$('answer').textContent='Claude is working…';
+  const about=selected,model=JSON.stringify(parts.map(m=>m.userData));
+  try{
+    if(about)speak(await claude('Answer in at most three plain sentences; it will be read aloud.',`Model: ${modelName}. All parts (mm, Z up): ${model}. The user selected the part "${about.userData.name}". Question: ${q}`));
+    else{
+      const out=JSON.parse(await claude(BUILD,`Current model parts: ${model}. Request: ${q}. Return the complete new model.`,{format:{type:'json_schema',schema:SCHEMA}}));
+      const list=out.parts.filter(valid).slice(0,60);
+      if(!list.length)throw new Error('Claude returned no usable parts.');
+      modelName=q;build(list);speak(out.reply);
+    }
+    $('prompt').value='';
+  }catch(e){$('answer').textContent=e.message;}
+  busy=false;
+}
+$('send').onclick=ask;
+$('prompt').onkeydown=e=>{if(e.key==='Enter')ask();};
+let rec=null;
+function talk(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('answer').textContent='Speech input is not supported in this browser. Type instead.';return;}
+  rec?.abort();speechSynthesis?.cancel();
+  rec=new SR();rec.lang='en-US';
+  rec.onresult=e=>{$('prompt').value=e.results[0][0].transcript;ask();};
+  rec.onerror=e=>$('answer').textContent='Microphone did not start ('+e.error+'). Tap Talk on the screen once, or type.';
+  try{rec.start();$('answer').textContent='Listening…';}catch{$('answer').textContent='Tap Talk on the screen once to allow the microphone.';}
+}
+$('talk').onclick=talk;
+if(window.claude){$('mask').hidden=true;$('ai').innerHTML='<p>Claude requests need your own API key and only work in the GitHub Pages version.</p><p id="answer"></p><input id="prompt" hidden>';}
+
+// ---- export ----
+function stl(){
+  let out='solid model\n';
+  for(const m of parts){
+    m.updateMatrix();
+    const c=m.geometry.clone().applyMatrix4(m.matrix),g=c.index?c.toNonIndexed():c,v=g.attributes.position;
+    for(let i=0;i<v.count;i+=3){
+      const tri=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(v,i+k)),n=new THREE.Triangle(...tri).getNormal(new THREE.Vector3());
+      out+=`facet normal ${n.x} ${n.y} ${n.z}\nouter loop\n${tri.map(q=>`vertex ${q.x} ${q.y} ${q.z}`).join('\n')}\nendloop\nendfacet\n`;
+    }
+  }
+  return out+'endsolid model\n';
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(scad);note('Copied');}catch{note('Select the code below to copy it');}};
+if(window.claude)window.claude.use?.('downloads').then(dl=>{if(!dl)return;$('save').hidden=false;$('save').onclick=()=>dl.save({filename:'model.stl',data:stl()}).then(()=>note('Saved'),()=>note('Not saved'));});
+else{$('save').hidden=false;$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([stl()],{type:'model/stl'}));a.download='model.stl';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};}
+build(standParts());
 
 // ---- hand control ----
-const say=t=>$('status').textContent=t;
 const dots=[0,1].map(()=>{const d=document.createElement('i');d.hidden=true;$('dots').append(d);return d;});
 function rotate(dx,dy){const o=camera.position.clone().sub(orbit.target),sp=new THREE.Spherical().setFromVector3(o);
   sp.theta-=dx*.01;sp.phi=Math.min(3,Math.max(.1,sp.phi-dy*.01));camera.position.setFromSpherical(sp).add(orbit.target);orbit.update();}
@@ -104,20 +207,29 @@ function pick(all){
   all.forEach((a,i)=>all.slice(i+1).forEach(b=>{if(gap(a,b)>far){far=gap(a,b);best=[a,b];}}));
   return best;
 }
-let pts=[],wait=0,dwell=null;
+let pts=[],wait=0,history=[];
+// fist = click where the fingertip was resting just before the hand closed
+function fistClick(){
+  const now=performance.now(),before=history.filter(h=>now-h.t>150&&now-h.t<600),h=before.at(-1);
+  history=[];
+  if(!h||now-twoAt<500||before.some(b=>gap(b,h)>45))return;
+  if(!selected){camera.position.copy(h.cam);orbit.target.copy(h.target);orbit.update();camera.updateMatrixWorld();} // undo drift from curling
+  clickAt(h.x,h.y);
+}
 function frame(hands){
   let now=pick(hands.flatMap(tips));
   if(now.length===2)twoAt=performance.now();
   if(now.length!==pts.length){ // a finger count must hold for 3 frames
     if(++wait<3)return;
-    pts=now;wait=0;dwell=null;
+    if(!now.length&&pts.length===1&&hands.length)fistClick();
+    pts=now;wait=0;
   }else{
     wait=0;
     if(now.length===2&&gap(now[0],pts[0])+gap(now[1],pts[1])>gap(now[1],pts[0])+gap(now[0],pts[1]))now=[now[1],now[0]];
     const next=now.map((t,i)=>({x:pts[i].x+(t.x-pts[i].x)*.45,y:pts[i].y+(t.y-pts[i].y)*.45}));
     const jumped=now.some((t,i)=>gap(t,pts[i])>Math.min(innerWidth,innerHeight)*.35);
     const mid=a=>({x:(a[0].x+a.at(-1).x)/2,y:(a[0].y+a.at(-1).y)/2});
-    if(now.length&&!jumped){
+    if(now.length&&!jumped&&!selected){
       const a=mid(pts),b=mid(next),dx=b.x-a.x,dy=b.y-a.y;
       if(Math.hypot(dx,dy)>1.5){ // two fingers pan, never rotate
         if(now.length===2)pan(dx,dy);else if(performance.now()-twoAt>300)rotate(dx,dy);}
@@ -125,12 +237,8 @@ function frame(hands){
     }
     pts=next;
   }
-  dots.forEach((d,i)=>{d.hidden=!pts[i];if(pts[i]){d.style.left=pts[i].x+'px';d.style.top=pts[i].y+'px';d.classList.add('on');}});
-  // hold one fingertip still on a button to press it
-  if(pts.length!==1){dwell=null;return;}
-  const t=pts[0];
-  if(!dwell||gap(t,dwell)>30)dwell={x:t.x,y:t.y,t0:performance.now()};
-  else if(!dwell.done&&performance.now()-dwell.t0>900){dwell.done=true;document.elementFromPoint(t.x,t.y)?.closest('button')?.click();}
+  dots.forEach((d,i)=>{d.hidden=!pts[i];if(pts[i]){d.style.left=pts[i].x+'px';d.style.top=pts[i].y+'px';}});
+  if(pts.length===1){const t=performance.now();history.push({t,x:pts[0].x,y:pts[0].y,cam:camera.position.clone(),target:orbit.target.clone()});history=history.filter(h=>t-h.t<700);}
 }
 let session=0,live;
 function leave(){session++;live?.getTracks().forEach(t=>t.stop());live=null;document.body.classList.remove('full');
@@ -152,7 +260,7 @@ $('hand').onclick=async()=>{
       {wasmLoaderPath:new URL('./vision_wasm_internal.js',location.href).href,wasmBinaryPath:new URL('./vision_wasm_internal.wasm',location.href).href},
       {baseOptions:{modelAssetBuffer:Uint8Array.from(atob(model.default),c=>c.charCodeAt(0))},runningMode:'VIDEO',numHands:2});
     if(mine!==session)return;
-    say('Raise one or two fingers.');
+    say('Raise one or two fingers. Fist to click.');
     let last=-1;(function loop(){if(mine!==session)return;if(v.currentTime!==last){last=v.currentTime;frame(tracker.detectForVideo(v,performance.now()).landmarks);}requestAnimationFrame(loop);})();
   }catch(e){
     if(mine!==session)return;console.error(e);leave();
