@@ -16,7 +16,7 @@ p{margin:0 0 12px}
 <style>#dots i{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;border:3px solid #d9622b;pointer-events:none;z-index:9}#dots i.on{background:#d9622b}#cam{position:fixed;right:8px;bottom:8px;width:120px;border-radius:8px;transform:scaleX(-1);z-index:8}</style>
 <style>#exit{display:none}body.full{overflow:hidden}body.full #view{position:fixed;inset:0;height:auto;min-height:0;border-radius:0;z-index:5}body.full #exit{display:block;position:fixed;z-index:10;margin:0;top:calc(8px + env(safe-area-inset-top));right:8px}body.full #status{position:fixed;z-index:10;top:8px;left:12px;right:90px;pointer-events:none}body.full #save,body.full #copy,body.full #msg{position:fixed;z-index:10;margin:0;bottom:12px}body.full #save{left:8px}body.full #copy{left:120px}body.full #msg{left:8px;bottom:60px}</style>
 <button id="hand">Start hand control</button><button id="exit">Exit</button><p id="status" role="status"></p>
-<p>Two raised fingertips: move them together to rotate, apart or closer to zoom. One fingertip: move to rotate, hold still on a button to press it. Make a fist to lift off. Video stays on your device.</p>
+<p>Two raised fingertips: move them together to pan, apart or closer to zoom. One fingertip: move to rotate, hold still on a button to press it. Make a fist to lift off. Video stays on your device.</p>
 <video id="cam" playsinline muted hidden></video><div id="dots"></div>
 
 <style>button{font:inherit;padding:9px 16px;border:0;border-radius:8px;background:#d9622b;color:#fff;margin:8px 8px 4px 0}</style>
@@ -82,6 +82,10 @@ const dots=[0,1].map(()=>{const d=document.createElement('i');d.hidden=true;$('d
 function rotate(dx,dy){const o=camera.position.clone().sub(orbit.target),sp=new THREE.Spherical().setFromVector3(o);
   sp.theta-=dx*.01;sp.phi=Math.min(3,Math.max(.1,sp.phi-dy*.01));camera.position.setFromSpherical(sp).add(orbit.target);orbit.update();}
 function zoom(f){const o=camera.position.clone().sub(orbit.target);o.setLength(Math.min(900,Math.max(90,o.length()*f)));camera.position.copy(orbit.target).add(o);orbit.update();}
+function pan(dx,dy){const k=2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)/($('view').clientHeight||1);
+  camera.updateMatrix();const m=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0).multiplyScalar(-dx*k).add(new THREE.Vector3().setFromMatrixColumn(camera.matrix,1).multiplyScalar(dy*k));
+  camera.position.add(m);orbit.target.add(m);orbit.update();}
+let twoAt=-1e9; // last time two fingertips were seen
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 // isolated fingertips of one hand: raised, and tips that touch each other count as one
 function tips(lm){
@@ -103,6 +107,7 @@ function pick(all){
 let pts=[],wait=0,dwell=null;
 function frame(hands){
   let now=pick(hands.flatMap(tips));
+  if(now.length===2)twoAt=performance.now();
   if(now.length!==pts.length){ // a finger count must hold for 3 frames
     if(++wait<3)return;
     pts=now;wait=0;dwell=null;
@@ -114,7 +119,8 @@ function frame(hands){
     const mid=a=>({x:(a[0].x+a.at(-1).x)/2,y:(a[0].y+a.at(-1).y)/2});
     if(now.length&&!jumped){
       const a=mid(pts),b=mid(next),dx=b.x-a.x,dy=b.y-a.y;
-      if(Math.hypot(dx,dy)>1.5)rotate(dx,dy);
+      if(Math.hypot(dx,dy)>1.5){ // two fingers pan, never rotate
+        if(now.length===2)pan(dx,dy);else if(performance.now()-twoAt>300)rotate(dx,dy);}
       if(now.length===2){const f=gap(pts[0],pts[1])/(gap(next[0],next[1])||1);if(Math.abs(f-1)>.01)zoom(f);}
     }
     pts=next;
