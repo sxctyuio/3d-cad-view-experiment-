@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone Stand 3D Viewer</title>
+<meta name="claude:search" content="A 3D viewer for a sample parametric phone stand. Drag to rotate, view it from any side, read the matching OpenSCAD code and save an STL file for 3D printing.">
+<style>
+:root{--bg:#f4f3ef;--fg:#1d1d1b;--card:#fff;--ac:#d9622b}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--card:#222220}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Phone stand</h1><p>Sample model. Drag to rotate, pinch or scroll to zoom.</p>
+<style>#view{height:52vh;min-height:280px;background:var(--card);border-radius:12px;overflow:hidden;touch-action:none}canvas{display:block}</style>
+<div id="view"></div>
+<style>#dots i{position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;border:3px solid #d9622b;pointer-events:none;z-index:9}#dots i.on{background:#d9622b}#cam{position:fixed;right:8px;bottom:8px;width:120px;border-radius:8px;transform:scaleX(-1);z-index:8}</style>
+<button id="hand">Start hand control</button><p id="status" role="status"></p>
+<p>Pinch thumb and index to touch. Drag on the model to rotate, drag elsewhere to scroll, quick pinch to tap. To zoom, curl your other three fingers and spread or close thumb and index (or pinch with both hands and move them apart). Video stays on your device.</p>
+<video id="cam" playsinline muted hidden></video><div id="dots"></div>
+
+<style>button{font:inherit;padding:9px 16px;border:0;border-radius:8px;background:#d9622b;color:#fff;margin:8px 8px 4px 0}</style>
+<button id="save" hidden>Save STL</button><button id="copy">Copy CAD code</button><span id="msg" role="status"></span>
+<style>pre{background:var(--card);padding:12px;border-radius:12px;overflow:auto;font-size:12px}</style>
+<pre id="code"></pre>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id);
+
+// side profile in mm; the viewer and the OpenSCAD code share these points
+function profile(p){
+  const a=p.angle*Math.PI/180, t=p.thick, b=t+p.slot, w=t/Math.sin(a);
+  const dx=p.back*Math.cos(a), top=t+p.back*Math.sin(a), D=Math.max(b+w+25,b+dx+w);
+  return [[0,0],[D,0],[D,t],[b+w,t],[b+w+dx,top],[b+dx,top],[b,t],[t,t],[t,t+12],[0,t+12]];
+}
+let renderer,scene,camera,orbit,mesh,geo,scad='';
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  $('view').append(renderer.domElement);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(35,1,1,3000);camera.position.set(-170,130,210);
+  orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,35,0);orbit.update();
+  scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+  const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-100,200,100);scene.add(sun);
+  scene.add(new THREE.GridHelper(240,24,0x888888,0x888888));
+  mesh=new THREE.Mesh(undefined,new THREE.MeshStandardMaterial({color:0xd9622b,roughness:.6}));scene.add(mesh);
+  new ResizeObserver(()=>{const {clientWidth:w,clientHeight:h}=$('view');renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}).observe($('view'));
+  renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+}catch(e){$('view').textContent='3D view is not available on this device.';}
+
+function update(){
+  const p={width:75,angle:65,back:90,slot:13,thick:5};
+  const pts=profile(p);
+  geo=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q=>new THREE.Vector2(...q))),{depth:p.width,bevelEnabled:false});
+  geo.translate(-pts[1][0]/2,0,-p.width/2);
+  if(mesh) mesh.geometry=geo;
+  scad=`// phone stand (mm)\nwidth = ${p.width};\n\nrotate([90,0,0])\n  linear_extrude(height=width, center=true)\n    polygon([\n${pts.map(q=>'      ['+q.map(n=>+n.toFixed(2)).join(', ')+']').join(',\n')}\n    ]);`;
+  $('code').textContent=scad;
+}
+function stl(){
+  const g=geo.index?geo.toNonIndexed():geo, v=g.attributes.position;
+  let out='solid stand\n';
+  for(let i=0;i<v.count;i+=3){
+    const tri=[0,1,2].map(k=>new THREE.Vector3(v.getX(i+k),-v.getZ(i+k),v.getY(i+k)));
+    const n=new THREE.Triangle(...tri).getNormal(new THREE.Vector3());
+    out+=`facet normal ${n.x} ${n.y} ${n.z}\nouter loop\n${tri.map(q=>`vertex ${q.x} ${q.y} ${q.z}`).join('\n')}\nendloop\nendfacet\n`;
+  }
+  return out+'endsolid stand\n';
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(scad);$('msg').textContent='Copied';}catch{$('msg').textContent='Select the code below to copy it';}};
+update();
+$('save').hidden=false;
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([stl()],{type:'model/stl'}));a.download='phone-stand.stl';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+
+// ---- hand control ----
+const say=t=>$('status').textContent=t;
+const touches=[null,null], dots=[0,1].map(()=>{const d=document.createElement('i');d.hidden=true;$('dots').append(d);return d;});
+let lastSpan=0;
+function rotate(dx,dy){const o=camera.position.clone().sub(orbit.target),sp=new THREE.Spherical().setFromVector3(o);
+  sp.theta-=dx*.01;sp.phi=Math.min(3,Math.max(.1,sp.phi-dy*.01));camera.position.setFromSpherical(sp).add(orbit.target);orbit.update();}
+function zoom(f){const o=camera.position.clone().sub(orbit.target);o.setLength(Math.min(900,Math.max(90,o.length()*f)));camera.position.copy(orbit.target).add(o);orbit.update();}
+const inView=t=>{const r=$('view').getBoundingClientRect();return t.sx>=r.left&&t.sx<=r.right&&t.sy>=r.top&&t.sy<=r.bottom;};
+function frame(hands){
+  const seen=[null,null];
+  for(const lm of hands){ // keep each hand in its own slot by nearest position
+    const a=lm[4],b=lm[8],size=Math.hypot(lm[0].x-lm[9].x,lm[0].y-lm[9].y)||1;
+    const map=(v,n)=>Math.min(1,Math.max(0,(v-.15)/.7))*n;
+    const h={x:map(1-(a.x+b.x)/2,innerWidth),y:map((a.y+b.y)/2,innerHeight),r:Math.hypot(a.x-b.x,a.y-b.y)/size,
+      curled:[[12,10],[16,14],[20,18]].every(([tip,pip])=>Math.hypot(lm[tip].x-lm[0].x,lm[tip].y-lm[0].y)<Math.hypot(lm[pip].x-lm[0].x,lm[pip].y-lm[0].y)*1.15)};
+    const d=i=>touches[i]?Math.hypot(touches[i].x-h.x,touches[i].y-h.y):1e5+i;
+    let i=d(0)<=d(1)?0:1; if(seen[i])i=1-i; seen[i]=h;
+  }
+  const up=[];
+  seen.forEach((h,i)=>{
+    const p=touches[i];dots[i].hidden=!h;
+    if(!h){touches[i]=null;return;}
+    const near=h.r<.3, down=p?.down?h.r<.55:near&&!!p?.near;
+    const x=p?p.x+(h.x-p.x)*.45:h.x, y=p?p.y+(h.y-p.y)*.45:h.y;
+    const span=h.curled&&!down&&h.r>.35&&performance.now()-(p?.upAt??-1e9)>400?(p?.span?p.span+(h.r-p.span)*.5:h.r):0;
+    if(span&&p?.span&&seen.filter(Boolean).length===1&&Math.abs(span-p.span)>.02)zoom(p.span/span);
+    const t={x,y,down,near,span,upAt:!down&&p?.down?performance.now():p?.upAt,dx:p?x-p.x:0,dy:p?y-p.y:0,sx:p?.sx??x,sy:p?.sy??y,t0:p?.t0,moved:p?.moved??0,multi:p?.multi};
+    if(down&&!p?.down){t.sx=x;t.sy=y;t.t0=performance.now();t.moved=0;t.multi=false;}
+    if(down)t.moved=Math.max(t.moved,Math.hypot(x-t.sx,y-t.sy));
+    if(!down&&p?.down)up.push(t);
+    touches[i]=t;dots[i].style.left=x+'px';dots[i].style.top=y+'px';dots[i].classList.toggle('on',down);
+  });
+  const held=touches.filter(t=>t?.down);
+  if(held.length===2){
+    const span=Math.hypot(held[0].x-held[1].x,held[0].y-held[1].y);
+    if(lastSpan&&span)zoom(lastSpan/span);
+    lastSpan=span;held.forEach(t=>t.multi=true);
+  }else{
+    lastSpan=0;const t=held[0];
+    if(t&&t.moved>12){ inView(t)?rotate(t.dx,t.dy):scrollBy(0,-t.dy*1.5); }
+  }
+  for(const t of up) if(!t.multi&&t.moved<=20&&performance.now()-t.t0<600) document.elementFromPoint(t.sx,t.sy)?.closest('button')?.click();
+}
+$('hand').onclick=async()=>{
+  const b=$('hand');b.disabled=true;let stream;
+  try{
+    say('Starting camera…');
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    const v=$('cam');v.srcObject=stream;v.hidden=false;await v.play();
+    say('Loading hand tracking (about 20 MB)…');
+    const [{HandLandmarker},model]=await Promise.all([import('./vision_bundle.js'),import('./hand_model.js')]);
+    const tracker=await HandLandmarker.createFromOptions(
+      {wasmLoaderPath:new URL('./vision_wasm_internal.js',location.href).href,wasmBinaryPath:new URL('./vision_wasm_internal.wasm',location.href).href},
+      {baseOptions:{modelAssetBuffer:Uint8Array.from(atob(model.default),c=>c.charCodeAt(0))},runningMode:'VIDEO',numHands:2});
+    say('Show your hand to the camera.');
+    let last=-1;(function loop(){if(v.currentTime!==last){last=v.currentTime;frame(tracker.detectForVideo(v,performance.now()).landmarks);}requestAnimationFrame(loop);})();
+  }catch(e){
+    console.error(e);stream?.getTracks().forEach(t=>t.stop());$('cam').hidden=true;b.disabled=false;
+    say(stream?'Hand tracking failed to load: '+e.message:'Camera unavailable or not allowed. Open this page over https or localhost and allow the camera.');
+  }
+};
+</script></body></html>
