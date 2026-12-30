@@ -10,7 +10,7 @@ main{max-width:720px;margin:auto;padding:16px}h1{font-size:20px;margin:0 0 4px}
 p{margin:0 0 12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
-<h1>Phone stand</h1><p>Sample model. Drag to rotate, pinch or scroll to zoom.</p>
+<h1 id="title">Phone stand</h1><p>Drag to rotate, pinch or scroll to zoom. Click a part to select it.</p>
 <style>#view{height:52vh;min-height:280px;background:var(--card);border-radius:12px;overflow:hidden;touch-action:none}canvas{display:block}
 button{font:inherit;min-height:44px;padding:9px 16px;border:0;border-radius:8px;background:#d9622b;color:#fff;margin:4px 6px 4px 0}
 input{font:inherit;box-sizing:border-box;width:100%;min-height:44px;padding:8px;border-radius:8px;border:1px solid #888;background:var(--card);color:var(--fg);margin:4px 0}
@@ -18,31 +18,74 @@ input{font:inherit;box-sizing:border-box;width:100%;min-height:44px;padding:8px;
 #cam{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #menu{position:fixed;z-index:15;background:var(--card);border-radius:12px;padding:8px;box-shadow:0 4px 24px #0006;display:flex;flex-direction:column;width:170px}
 #menu[hidden]{display:none}#menu button{min-height:52px;margin:3px 0}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 0}#tabs button{background:none;color:var(--fg);margin:0;border-radius:8px 8px 0 0;border-bottom:3px solid transparent}
+#tabs button[aria-selected=true]{background:var(--card);border-color:var(--ac)}
+.panel{background:var(--card);border-radius:0 12px 12px 12px;padding:14px;margin-bottom:12px}.panel[hidden]{display:none}.panel h2{font-size:16px;margin:0 0 6px}.panel h3{font-size:14px;margin:14px 0 4px}
+.panel input,.panel select{background:var(--bg)}select{font:inherit;min-height:44px;border-radius:8px;border:1px solid #888;background:var(--card);color:var(--fg);padding:0 8px;max-width:100%}
+button.quiet{background:none;color:var(--fg);border:1px solid #888}button:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:8px 0}.row label{font-size:13px;display:grid;gap:2px}.row input[type=number]{width:92px;margin:0}.row input[type=range]{width:170px;padding:0;margin:0;accent-color:var(--ac)}.row input[type=color]{width:60px;padding:2px;margin:0}
+#list{display:flex;flex-wrap:wrap;gap:4px}#list button{margin:0;padding:4px 12px;min-height:40px}#list button[aria-pressed=true]{outline:3px solid var(--ac)}
+.result{font-weight:600}.good{color:#2c8a4b}.bad{color:#cf3a2e}.meh{color:#b17a00}.small{font-size:13px;opacity:.8}
+.scale{height:12px;border-radius:6px;background:linear-gradient(90deg,#2b4bd6,#1fb5c9,#58c04d,#f2c230,#dc3522);max-width:320px}.scale+div{display:flex;justify-content:space-between;max-width:320px;font-size:13px}
+details#keybox{background:var(--card);border-radius:8px;padding:4px 12px;margin:4px 0}#keybox summary{min-height:36px;line-height:36px;cursor:pointer}#keybox input{background:var(--bg)}
 #answer{white-space:pre-wrap;max-height:28vh;overflow:auto}#exit,#live{display:none}
 body.full{overflow:hidden}body.full #view{position:fixed;inset:0;height:auto;min-height:0;border-radius:0;z-index:5}
 body.full #exit{display:inline-block}body.full #hand{display:none}
 body.full #bar{position:fixed;z-index:10;left:8px;right:8px;bottom:8px}
+body.full #tabs{position:fixed;z-index:10;left:8px;right:8px;bottom:72px;background:none}body.full #tabs button{background:var(--card);border-radius:8px}
 body.full #ai{position:fixed;z-index:11;left:8px;right:8px;top:36px}
-body.full #ai #keyrow{display:none}body.full #answer{background:var(--card);border-radius:8px;padding:0 8px}
+body.full #ai #keybox,body.full #ai #options,body.full #msg{display:none}body.full #answer{background:var(--card);border-radius:8px;padding:0 8px}
 body.full #live{display:block;position:fixed;z-index:12;top:8px;left:12px;font-size:13px}
 body.full #status{position:fixed;z-index:12;top:8px;left:130px;right:8px;margin:0;font-size:13px;pointer-events:none}</style>
 <div id="view"></div>
-<div id="bar"><button id="hand">Start hand control</button><button id="exit">Exit</button><button id="all">Show all</button><button id="save" hidden>Save STL</button><button id="copy">Copy CAD code</button><span id="msg" role="status"></span></div>
+<div id="bar"><button id="hand">Start hand control</button><button id="exit">Exit</button><button id="all">Show all</button><button id="undo" class="quiet">Undo</button><button id="redo" class="quiet">Redo</button><span id="msg" role="status"></span></div>
 <span id="live">&#9679; Camera on</span><p id="status" role="status"></p>
-<div id="ai"><div id="keyrow"><input id="key" type="password" autocomplete="off" placeholder="Claude API key (sk-ant-...)" aria-label="Claude API key"></div>
-<input id="prompt" placeholder="Ask Claude to make something" aria-label="Request for Claude"><button id="talk">Talk</button><button id="send">Send</button><p id="answer" aria-live="polite"></p></div>
+<div id="ai"><details id="keybox"><summary id="keystate">Claude API key</summary>
+<input id="key" type="password" autocomplete="off" placeholder="sk-ant-..." aria-label="Claude API key"><button id="forget" class="quiet">Forget key</button>
+<p class="small">Saved unencrypted in this browser. Any page on the same address, including your other GitHub Pages sites, can read it. Use a key with a spending limit.</p></details>
+<input id="prompt" placeholder="Ask Claude to make something" aria-label="Request for Claude"><button id="talk">Talk</button><button id="send">Send</button><button id="stop" class="quiet" hidden>Stop</button>
+<label id="options" class="small">Self-check rounds <select id="rounds"><option>0</option><option>1</option><option selected>2</option><option>3</option></select> each round is one more API request with pictures</label><p id="answer" aria-live="polite"></p></div>
+<div id="tabs" role="tablist"><button role="tab" data-tab="model">Model</button><button role="tab" data-tab="try">Try it</button><button role="tab" data-tab="stress">Stress test</button><button role="tab" data-tab="make">Build it</button><button role="tab" data-tab="history">Versions</button></div>
+<section class="panel" id="p-model" role="tabpanel"><h2>Parts</h2><div id="list"></div>
+<div class="row"><button id="addsolid" class="quiet">Add a solid</button><button id="addcut" class="quiet">Add a cut</button></div><div id="edit"></div><p id="notes" class="small"></p>
+<details><summary>OpenSCAD code</summary><button id="copy" class="quiet">Copy CAD code</button><pre id="code"></pre></details></section>
+<section class="panel" id="p-try" role="tabpanel" hidden><h2 id="t-title"></h2><p id="t-about"></p>
+<div class="row"><button id="t-play">Pause</button><button id="t-reset" class="quiet">Start over</button><button id="t-poke" class="quiet">Poke it</button><button id="t-new" class="quiet">New scenario</button></div>
+<div class="row"><label><span>Tilt the table: <b id="t-tiltv">0&deg;</b></span><input id="t-tilt" type="range" min="-45" max="45" value="0"></label><label><span>Load: <b id="t-loadv">1&times;</b></span><input id="t-load" type="range" min="0.25" max="5" step="0.25" value="1"></label><label><span>Grip (friction): <b id="t-gripv">0.5</b></span><input id="t-grip" type="range" min="0" max="1" step="0.05" value="0.5"></label></div>
+<p id="t-result" class="result" role="status"></p><p class="small">Click anything in the scene to poke it. This is a simplified simulation: nothing bends or breaks.</p></section>
+<section class="panel" id="p-stress" role="tabpanel" hidden><h2>Will it hold?</h2>
+<div class="row"><label>Material<select class="material"></select></label><label>Push on<select id="s-part"></select></label><label>Where<select id="s-where"><option value="end">Its far end</option><option value="spread">All over it</option></select></label>
+<label>Force (N)<input id="s-force" type="number" min="0.1" step="1" value="10"></label><label>Direction<select id="s-dir"><option value="0,0,-1">Down</option><option value="0,0,1">Up</option><option value="1,0,0">Right (+X)</option><option value="-1,0,0">Left (-X)</option><option value="0,1,0">Back (+Y)</option><option value="0,-1,0">Front (-Y)</option></select></label>
+<label>Held at<select id="s-held"><option value="bottom">Bottom</option><option value="top">Top</option><option value="left">Left (-X)</option><option value="right">Right (+X)</option><option value="front">Front (-Y)</option><option value="back">Back (+Y)</option></select></label></div>
+<button id="s-run">Run stress test</button><button id="s-clear" class="quiet" hidden>Back to the model</button><p id="s-result" class="result" role="status"></p><div id="s-scale" hidden><div class="scale"></div><div><span>0</span><span id="s-max"></span></div></div><p id="s-detail" class="small"></p>
+<p class="small">10 N is about the weight of 1 kg. This is an estimate for a solid part that bends a little. It leaves out infill, weak layer bonds, impact and fatigue, and slanted walls read weaker than they are. Don't rely on it where a break could hurt someone.</p></section>
+<section class="panel" id="p-make" role="tabpanel" hidden><h2>Files</h2><div><button id="save">STL</button><button id="save3mf">3MF</button><button id="savedxf">DXF outline</button><button id="savescad">OpenSCAD</button><button id="savejson" class="quiet">Project</button><button id="open" class="quiet">Open project</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<div class="row"><label>Material<select class="material"></select></label><label>Printer bed (mm)<select id="bed"><option value="180,180,180">180 x 180 x 180</option><option value="220,220,250" selected>220 x 220 x 250</option><option value="256,256,256">256 x 256 x 256</option><option value="350,350,350">350 x 350 x 350</option></select></label></div>
+<ul id="m-check"></ul><h3>Also needed</h3><ul id="m-bought"></ul><h3>Steps</h3><ol id="m-steps"></ol><button id="m-write" class="quiet">Ask Claude for steps</button></section>
+<section class="panel" id="p-history" role="tabpanel" hidden><h2>Versions</h2><p class="small">Kept in this browser, newest first.</p><div id="versions"></div></section>
 <p>Hand control: one fingertip moves the pointer and rotates. Two fingertips pan and zoom. Make a fist to click where you were pointing, or to reposition. Click a part to ask about, hide or isolate it.</p>
 <video id="cam" playsinline muted hidden></video><div id="dots"></div>
 <div id="menu" hidden><strong id="partname"></strong><button id="mask">Ask Claude</button><button id="mhide">Hide</button><button id="miso">Isolate</button></div>
-<style>pre{background:var(--card);padding:12px;border-radius:12px;overflow:auto;font-size:12px}</style>
-<pre id="code"></pre>
+<style>pre{background:var(--bg);padding:12px;border-radius:12px;overflow:auto;font-size:12px}</style>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/controls/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js","three/addons/utils/BufferGeometryUtils.js":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","manifold":"https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"},
+"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js":"sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ",
+"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js":"sha384-qlO/ZugKPxAQUAvTlQoo0QECzxJIJySZmCF/DHdb2Xn/hHndFwX/vfUAC9Hbk6LP",
+"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf",
+"https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js":"sha384-3Za0NRDBqKjrqxhPwaD87acHhHbWkQjfswE9FlahJskmqjLlSJac2xmcLzyDZxEi",
+"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs":"sha384-oPyJtSnZbl4qLdnQQ+3vWOQFLDFyMOcSgLr1xxtO2B2JUahMwj6wRA6I7pbueGxx"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import Manifold from 'manifold';
+import * as cad from './cad.js';
+import {start as startSim,quat,PHONE,dropTest,U} from './sim.js';
+import {standParts,standSteps} from './stand.js';
 const $=id=>document.getElementById(id), say=t=>$('status').textContent=t, note=t=>$('msg').textContent=t;
-let renderer,scene,camera,orbit,group,parts=[],selected=null,scad='',modelName='phone stand';
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('cad.'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('cad.'+k,JSON.stringify(v));return true;}catch{return false;}},drop(k){try{localStorage.removeItem('cad.'+k);}catch{}}};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
+let renderer,scene,camera,orbit,group,grid,span=200;
 renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 $('view').append(renderer.domElement);
@@ -51,140 +94,402 @@ camera=new THREE.PerspectiveCamera(35,1,1,8000);camera.position.set(-170,130,210
 orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,35,0);orbit.update();
 scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
 const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(-100,200,100);scene.add(sun);
-scene.add(new THREE.GridHelper(400,40,0x888888,0x888888));
+grid=new THREE.GridHelper(400,40,0x888888,0x888888);scene.add(grid);
 group=new THREE.Group();group.rotation.x=-Math.PI/2;scene.add(group); // parts use Z-up, like OpenSCAD
 new ResizeObserver(()=>{const {clientWidth:w,clientHeight:h}=$('view');renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}).observe($('view'));
-renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+let clock=performance.now();renderer.setAnimationLoop(()=>{const now=performance.now();tick((now-clock)/1000);clock=now;renderer.render(scene,camera);});
 
 // ---- model ----
-function standParts(){
-  const a=65*Math.PI/180,t=5,b=t+13,w=t/Math.sin(a),dx=90*Math.cos(a),top=t+90*Math.sin(a),D=Math.max(b+w+25,b+dx+w);
-  const prism=(name,points)=>({name,shape:'prism',points:points.map(p=>p.map(n=>+n.toFixed(2))),size:[75],position:[0,0,0],rotation:[0,0,0],color:'#d9622b'});
-  return [prism('Base plate',[[0,0],[D,0],[D,t],[0,t]]),prism('Back rest',[[b,t],[b+w,t],[b+w+dx,top],[b+dx,top]]),prism('Front lip',[[0,t],[t,t],[t,t+12],[0,t+12]])];
+// state is the design; parts are its drawn solids; solved is what cad.js worked out from it
+let state=null,parts=[],solved=null,selected=null,ghost=null,scad='',M=null,mode='model';
+const MATERIALS={ // typical printed or stock figures: density g/cm3, stiffness MPa, strength MPa
+  PLA:[1.24,2800,30],PETG:[1.27,1800,28],ABS:[1.04,1900,25],'Nylon (SLS)':[1.0,1500,40],'Aluminium 6061':[2.7,69000,240],'Mild steel':[7.85,200000,250]};
+const material=()=>MATERIALS[state?.material]||MATERIALS.PLA;
+const grams=()=>solved.volume/1000*material()[0];
+function shape3(mesh){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(mesh.positions,3));g.setIndex(new THREE.BufferAttribute(mesh.indices,1));return toCreasedNormals(g,.6);}
+const paint=(color,extra)=>new THREE.MeshStandardMaterial({color,roughness:.6,...extra});
+function empty(g){for(const m of [...g.children]){g.remove(m);m.geometry?.dispose();m.material?.dispose();m.dispose?.();}}
+// draws a design. Returns false, changing nothing, when no solid is left
+function build(next,{keepView=false}={}){
+  const out=cad.solve(M,next.parts);
+  if(!out.box)return false;
+  setMode('model');select(null);empty(group);state=next;solved=out;
+  parts=out.pieces.map(p=>{const m=new THREE.Mesh(shape3(p),paint(p.part.color));m.userData=p.part;group.add(m);return m;});
+  const {min,max}=out.box,size=max.map((n,i)=>n-min[i]);
+  span=Math.hypot(...size);
+  const home=[-(min[0]+max[0])/2,-min[2],(min[1]+max[1])/2];
+  if(!keepView||!group.userData.placed){
+    group.position.set(...home);group.userData.placed=true;
+    orbit.target.set(0,size[2]/2,0);
+    camera.position.set(-.55,.35,.76).normalize().multiplyScalar(span*2.3).add(orbit.target);
+  }
+  // limits follow the model, so a 10 mm part and a 2 m part can both be zoomed
+  orbit.minDistance=span*.3;orbit.maxDistance=span*8;camera.near=span/200;camera.far=span*30;camera.updateProjectionMatrix();orbit.update();
+  grid.scale.setScalar(Math.max(.1,10**Math.round(Math.log10(span/150))));
+  scad=cad.scad(next.parts);$('code').textContent=scad;$('title').textContent=next.name;
+  $('notes').textContent=out.notes.length?'Check: '+out.notes.join('; ')+'.':'';
+  panels();if(openTab()==='try')play();return true;
 }
-function geometry(p){
-  const [a,b,c]=p.size;
-  if(p.shape==='prism')return new THREE.ExtrudeGeometry(new THREE.Shape(p.points.map(q=>new THREE.Vector2(...q))),{depth:a,bevelEnabled:false}).translate(0,0,-a/2).rotateX(Math.PI/2);
-  if(p.shape==='box')return new THREE.BoxGeometry(a,b,c);
-  if(p.shape==='cylinder')return new THREE.CylinderGeometry(b,a,c,48).rotateX(Math.PI/2);
-  return new THREE.SphereGeometry(a,32,20);
+
+// ---- versions ----
+let versions=[],at=-1;
+function commit(next,label,opts){
+  if(!build(next,opts))return false;
+  note('');
+  versions=versions.slice(0,at+1);versions.push({label,time:Date.now(),state:structuredClone(next)});versions=versions.slice(-30);at=versions.length-1;remember();return true;
 }
-function build(list){
-  select(null);
-  for(const m of parts){group.remove(m);m.geometry.dispose();m.material.dispose();}
-  parts=list.map(p=>{
-    const m=new THREE.Mesh(geometry(p),new THREE.MeshStandardMaterial({color:p.color,roughness:.6}));
-    m.position.set(...p.position);m.rotation.set(...p.rotation.map(THREE.MathUtils.degToRad),'ZYX');m.userData=p;group.add(m);return m;});
-  group.position.set(0,0,0);group.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(group),c=box.getCenter(new THREE.Vector3()),r=box.getSize(new THREE.Vector3()).length();
-  group.position.set(-c.x,-box.min.y,-c.z);
-  orbit.target.set(0,(box.max.y-box.min.y)/2,0);
-  camera.position.set(-.55,.35,.76).normalize().multiplyScalar(r*2.3).add(orbit.target);orbit.update();
-  const shape=p=>p.shape==='box'?`cube([${p.size.join(', ')}], center=true);`:p.shape==='cylinder'?`cylinder(r1=${p.size[0]}, r2=${p.size[1]}, h=${p.size[2]}, center=true);`:p.shape==='sphere'?`sphere(r=${p.size[0]});`:`rotate([90,0,0]) linear_extrude(height=${p.size[0]}, center=true) polygon(${JSON.stringify(p.points)});`;
-  scad='// units: mm\n$fn = 48;\n'+list.map(p=>`\n// ${p.name.replace(/\s+/g,' ')}\ntranslate([${p.position}]) rotate([${p.rotation}])\n  ${shape(p)}`).join('\n');
-  $('code').textContent=scad;
+function remember(){while(!store.set('versions',{versions,at})&&versions.length>1){versions.shift();at=Math.max(0,at-1);}drawVersions();}
+function go(i){if(i<0||i>=versions.length)return;ctl?.abort();note('');at=i;build(structuredClone(versions[i].state));remember();}
+function drawVersions(){
+  $('undo').disabled=at<=0;$('redo').disabled=at>=versions.length-1;
+  $('versions').replaceChildren(...versions.map((v,i)=>el('div',{},el('button',{className:'quiet',disabled:i===at,textContent:(i===at?'Now: ':'')+v.label,onclick:()=>go(i)}),el('span',{className:'small',textContent:new Date(v.time).toLocaleString()}))).reverse());
 }
+$('undo').onclick=()=>go(at-1);$('redo').onclick=()=>go(at+1);
 
 // ---- selecting parts ----
 function select(mesh,x,y){
-  selected?.material.emissive.set(0);
-  selected=mesh;orbit.enabled=!mesh; // nothing moves while a part is selected
-  $('menu').hidden=!mesh;$('prompt').placeholder=mesh?'Ask about this part':'Ask Claude to make something';
-  if(!mesh){speechSynthesis?.cancel();return;}
+  for(const m of parts)m.material.emissive.set(0);
+  if(ghost){group.remove(ghost);ghost.geometry.dispose();ghost.material.dispose();ghost=null;}
+  const menu=mesh&&x!==undefined;
+  selected=mesh;orbit.enabled=!menu; // nothing moves while the part menu is open
+  $('menu').hidden=!menu;$('prompt').placeholder=mesh?'Ask about this part':'Ask Claude to make something';
+  drawList();
+  if(!mesh){window.speechSynthesis?.cancel();return;}
   mesh.material.emissive.set(0x335577);$('partname').textContent=mesh.userData.name;
-  $('menu').style.left=Math.max(8,Math.min(x,innerWidth-200))+'px';$('menu').style.top=Math.max(8,Math.min(y,innerHeight-240))+'px';
+  if(menu){$('menu').style.left=Math.max(8,Math.min(x,innerWidth-200))+'px';$('menu').style.top=Math.max(8,Math.min(y,innerHeight-240))+'px';}
 }
+function choose(p){ // from the parts list, where cuts can be picked too
+  const mesh=parts.find(m=>m.userData===p);
+  if(mesh)return select(selected===mesh?null:mesh);
+  select(null);const c=solved.cutters.find(c=>c.part===p);
+  if(c){ghost=new THREE.Mesh(shape3(c),paint('#3377cc',{transparent:true,opacity:.45,depthWrite:false}));ghost.userData=p;group.add(ghost);}
+  drawList();
+}
+const chosen=()=>selected?.userData||ghost?.userData;
 $('mhide').onclick=()=>{selected.visible=false;select(null);};
 $('miso').onclick=()=>{for(const m of parts)m.visible=m===selected;select(null);};
 $('mask').onclick=()=>{$('menu').hidden=true;note('');talk();};
 $('all').onclick=()=>parts.forEach(m=>m.visible=true);
 function clickAt(x,y){
-  const el=document.elementFromPoint(x,y);
-  const control=el?.closest('button,input');
-  if(control){control.tagName==='INPUT'?control.focus():control.click();return;}
-  if(el?.closest('#menu,#ai'))return;
-  if(selected){select(null);return;} // clicking away closes
-  if(el!==renderer.domElement)return;
-  const r=el.getBoundingClientRect(),ray=new THREE.Raycaster();
+  const hitEl=document.elementFromPoint(x,y);
+  const control=hitEl?.closest('button,input,select,summary');
+  if(control){['INPUT','SELECT'].includes(control.tagName)?control.focus():control.click();return;}
+  if(hitEl?.closest('#menu,#ai'))return;
+  if(mode==='model'&&selected&&!$('menu').hidden){select(null);return;} // clicking away closes
+  if(hitEl!==renderer.domElement)return;
+  const r=hitEl.getBoundingClientRect(),ray=new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);
+  if(mode==='try'){const hit=ray.intersectObjects(stage.children)[0];if(hit)pokeAt(hit.object.userData.item,hit.point,ray.ray.direction);return;}
+  if(mode!=='model')return;
   const hit=ray.intersectObjects(parts.filter(m=>m.visible))[0];
-  if(hit)select(hit.object,x,y);
+  select(hit?.object||null,x,y);
 }
 let press=null; // mouse and touch clicks
 addEventListener('pointerdown',e=>press=[e.clientX,e.clientY],true);
-addEventListener('pointerup',e=>{if(!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>8||e.target.closest('button,input,#menu,#ai'))return;clickAt(e.clientX,e.clientY);},true);
+addEventListener('pointerup',e=>{if(!press||e.target!==renderer.domElement||Math.hypot(e.clientX-press[0],e.clientY-press[1])>8)return;clickAt(e.clientX,e.clientY);},true);
+
+// ---- editing by hand ----
+const SIZES={box:['Width X','Depth Y','Height Z'],cylinder:['Bottom radius','Top radius','Height'],sphere:['Radius'],prism:['Depth']};
+function edited(p,change){
+  const next=structuredClone(state),i=state.parts.indexOf(p);
+  if(change)change(next.parts[i]);else next.parts.splice(i,1);
+  const why=change&&cad.problem(next.parts[i]);
+  if(why||!commit(next,(change?'Edit ':'Delete ')+p.name,{keepView:true})){note(why?`Not changed: ${why}`:'Not changed: that would leave no model.');drawList();return;}
+  note('');if(change)choose(state.parts[i]);
+}
+function drawList(){
+  if(!state)return;const now=chosen();
+  $('list').replaceChildren(...state.parts.map(p=>el('button',{className:'quiet',ariaPressed:p===now,textContent:(p.op==='subtract'?'Cut: ':'')+p.name,onclick:()=>choose(p)})));
+  if(!now){$('edit').replaceChildren();return;}
+  const field=(label,value,set)=>el('label',{},label,el('input',{type:'number',step:'any',value:+value.toFixed(3),onchange:e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))edited(now,p=>set(p,n));}}));
+  const row=(labels,key)=>el('div',{className:'row'},...labels.map((l,i)=>field(l,now[key][i],(p,n)=>p[key][i]=n)));
+  const kids=[el('h3',{textContent:`${now.name} (mm)`}),row(SIZES[now.shape],'size'),row(['Centre X','Centre Y','Centre Z'],'position'),row(['Turn X°','Turn Y°','Turn Z°'],'rotation')];
+  const last=el('div',{className:'row'},el('button',{className:'quiet',textContent:'Delete part',onclick:()=>edited(now)}));
+  if(now.op==='add')last.prepend(el('label',{},'Colour',el('input',{type:'color',value:now.color,onchange:e=>edited(now,p=>p.color=e.target.value)})));
+  $('edit').replaceChildren(...kids,last);
+}
+function add(op){
+  const b=solved.box,mid=[0,1,2].map(i=>+((b.min[i]+b.max[i])/2).toFixed(1)),s=Math.max(2,Math.round(span/8)),next=structuredClone(state);
+  let name=op==='add'?'Block':'Hole';for(let i=2;state.parts.some(p=>p.name===name);i++)name=(op==='add'?'Block ':'Hole ')+i;
+  next.parts.push({name,op,shape:op==='add'?'box':'cylinder',size:op==='add'?[s,s,s]:[s/2,s/2,Math.ceil(b.max[2]-b.min[2])+2],points:[],position:op==='add'?[mid[0],mid[1],b.max[2]+s/2]:mid,rotation:[0,0,0],color:'#3377cc',cuts:[]});
+  if(commit(next,'Add '+name,{keepView:true}))choose(state.parts.at(-1));else note('Not added: that would leave no model.');
+}
+$('addsolid').onclick=()=>add('add');$('addcut').onclick=()=>add('subtract');
+
+// ---- tabs ----
+const stage=new THREE.Group(),heat=new THREE.Group();scene.add(stage,heat);
+for(const g of [stage,heat])g.rotation.x=-Math.PI/2;
+function setMode(next){
+  mode=next;group.visible=next==='model';stage.visible=next==='try';heat.visible=next==='stress';
+  if(next!=='try'){stopSim();grid.rotation.set(0,0,0);}
+  if(next!=='stress'){empty(heat);$('s-clear').hidden=$('s-scale').hidden=true;$('s-result').textContent=$('s-detail').textContent='';}
+}
+function tab(name){
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+name);
+  select(null);setMode('model');if(name==='try')play();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+const openTab=()=>document.querySelector('#tabs [aria-selected=true]')?.dataset.tab;
+
+// ---- try it ----
+let sim=null,running=false,R=null,playing=0;
+function stopSim(){playing++;sim?.free();sim=null;empty(stage);}
+const scenario=()=>state.tryIt||dropTest(solved);
+async function play(){
+  const s=scenario();$('t-title').textContent=s.title;$('t-about').textContent=s.about;$('t-result').textContent='Loading physics…';$('t-result').className='result';
+  setMode('try');stopSim();$('t-tilt').value=0;const mine=playing; // every scene starts level
+  try{if(!R){const m=await import('rapier');await m.init();R=m;}}catch(e){if(mine===playing){setMode('model');$('t-result').textContent='Physics did not load: '+e.message;}return;}
+  if(mine!==playing)return; // the tab was left while it loaded
+  sim=startSim(R,solved,grams(),s,{friction:+$('t-grip').value,load:+$('t-load').value});
+  stage.position.copy(group.position);
+  for(const item of sim.items){
+    let object;
+    if(item.design){object=new THREE.Group();solved.pieces.forEach(p=>object.add(new THREE.Mesh(shape3(p),paint(p.part.color))));}
+    else{const p=item.prop,[a,b,c]=p.size;object=new THREE.Mesh(p.shape==='box'?new THREE.BoxGeometry(a,b,c):p.shape==='sphere'?new THREE.SphereGeometry(a,32,20):new THREE.CylinderGeometry(a,a,c,48).rotateX(Math.PI/2),paint(p.color));}
+    // one flat list of meshes, each pointing at its body
+    const meshes=item.design?[...object.children]:[object];for(const m of meshes){m.userData.item=item;stage.add(m);}
+  }
+  running=true;$('t-play').textContent='Pause';tiltTable();draw();
+}
+function tiltTable(){const d=+$('t-tilt').value;$('t-tiltv').textContent=d+'°';sim?.tilt(d);if(mode==='try'){grid.rotation.z=-d*Math.PI/180;stage.rotation.set(-Math.PI/2,0,0);stage.rotation.order='ZYX';stage.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-d*Math.PI/180));stage.position.copy(group.position).applyAxisAngle(new THREE.Vector3(0,0,1),-d*Math.PI/180);}}
+function draw(){for(const m of stage.children){const b=m.userData.item.body,t=b.translation(),q=b.rotation();m.position.set(t.x*U,t.y*U,t.z*U);m.quaternion.set(q.x,q.y,q.z,q.w);}}
+function tick(dt){
+  if(!sim||!running||mode!=='try')return;
+  sim.step(dt);draw();const r=sim.report(),name=r.name==='design'?'The design':r.name;
+  $('t-result').textContent=`${r.held?'Holding so far':'Did not hold'}: ${name} moved ${r.shift>999?'over 1000':r.shift.toFixed(1)} mm and turned ${r.tilt.toFixed(0)}° (${sim.time.toFixed(0)} s, simulated)`;
+  $('t-result').className='result '+(r.held?'good':'bad');
+}
+function pokeAt(item,point,dir){
+  if(!sim)return;stage.updateMatrixWorld(true);const p=stage.worldToLocal(point.clone()),d=dir.clone().transformDirection(stage.matrixWorld.clone().invert());
+  sim.poke(item,p.toArray(),d.toArray());if(!running)$('t-play').click();
+}
+$('t-poke').onclick=()=>{if(!sim)return;const i=sim.watched,t=i.body.translation(),p=stage.localToWorld(new THREE.Vector3(t.x,t.y,t.z).multiplyScalar(U));if(i.design)p.y+=(solved.box.max[2]-solved.box.min[2])*.6;pokeAt(i,p,new THREE.Vector3(1,0,0));};
+$('t-play').onclick=()=>{running=!running;$('t-play').textContent=running?'Pause':'Play';};
+$('t-reset').onclick=play;
+$('t-tilt').oninput=tiltTable;
+$('t-load').oninput=()=>{$('t-loadv').textContent=$('t-load').value+'×';};$('t-load').onchange=play;
+$('t-grip').oninput=()=>{$('t-gripv').textContent=$('t-grip').value;};$('t-grip').onchange=play;
+
+// ---- stress test ----
+let worker=null;
+const RAMP=['#2b4bd6','#1fb5c9','#58c04d','#f2c230','#dc3522'].map(c=>new THREE.Color(c));
+const ramp=t=>{const x=Math.min(.9999,Math.max(0,t))*4,i=Math.floor(x);return RAMP[i].clone().lerp(RAMP[i+1],x-i);};
+function stopStress(){worker?.terminate();worker=null;$('s-run').disabled=false;}
+$('s-run').onclick=()=>{
+  const force=$('s-force').valueAsNumber,dir=$('s-dir').value.split(',').map(Number),[,E,strength]=material();
+  if(!(force>0)){$('s-result').textContent='Enter a force above 0.';return;}
+  setMode('model');select(null);stopStress();$('s-run').disabled=true;$('s-result').className='result';$('s-result').textContent='Working…';
+  worker=new Worker('./fea.js',{type:'module'});
+  const fail=t=>{stopStress();$('s-result').textContent='No result: '+t;};
+  worker.onerror=()=>fail('the stress test did not load.');
+  worker.onmessage=({data})=>{
+    if(data.progress!==undefined){$('s-result').textContent=`Working… ${Math.round(data.progress*100)}%`;return;}
+    if(data.error)return fail(data.error);
+    stopStress();const r=data.result,margin=strength/r.peak;
+    setMode('stress');heat.position.copy(group.position);
+    const boxes=new THREE.InstancedMesh(new THREE.BoxGeometry(...r.h),new THREE.MeshStandardMaterial({roughness:.8}),r.stress.length),m=new THREE.Matrix4();
+    for(let i=0;i<r.stress.length;i++){boxes.setMatrixAt(i,m.makeTranslation(r.centres[i*3],r.centres[i*3+1],r.centres[i*3+2]));boxes.setColorAt(i,ramp(r.stress[i]/r.peak));}
+    boxes.frustumCulled=false;heat.add(boxes);$('s-clear').hidden=$('s-scale').hidden=false;$('s-max').textContent=r.peak.toFixed(2)+' MPa';
+    const big=r.deflection>span*.1; // outside what a small-bending estimate can say
+    $('s-result').className='result '+(margin>=2&&!big?'good':margin>=1?'meh':'bad');
+    $('s-result').textContent=(big?'Bends too far for this estimate to be trusted':margin>=2?'Estimated pass':margin>=1?'Marginal':'Estimated fail')+`: ${margin>99?'over 99':margin.toFixed(1)}× the strength it needs, bending ${r.deflection.toFixed(2)} mm`;
+    $('s-detail').textContent=`Peak stress ${r.peak.toFixed(2)} MPa against an assumed ${strength} MPa. A pass needs a margin of 2. ${r.cells.toLocaleString()} cells of ${r.h.map(n=>n.toFixed(1)).join(' x ')} mm.`+(Math.abs(r.volumeError)>.08?` The cells miss the true volume by ${Math.round(Math.abs(r.volumeError)*100)}%, so thin areas may be wrong.`:'');
+  };
+  worker.postMessage({parts:state.parts,box:solved.box,volume:solved.volume,held:$('s-held').value,target:$('s-part').value,where:$('s-where').value,force:dir.map(n=>n*force),E});
+};
+$('s-clear').onclick=()=>setMode('model');
+
+// ---- build it ----
+function panels(){
+  stopStress();drawList();$('s-part').replaceChildren(...solved.pieces.map(p=>el('option',{textContent:p.part.name})));
+  if(solved.pieces.some(p=>p.part.name==='Back rest')){$('s-part').value='Back rest';$('s-dir').value='1,0,0';}
+  $('m-steps').replaceChildren(...(state.steps||[]).map(s=>el('li',{},el('b',{textContent:s.title+'. '}),s.detail)));
+  $('m-bought').replaceChildren(...((state.bought||[]).length?state.bought.map(b=>el('li',{textContent:`${b.quantity} × ${b.name}: ${b.use}`})):[el('li',{textContent:'Nothing listed.'})]));
+  checks();
+}
+function checks(){
+  document.querySelectorAll('.material').forEach(s=>s.value=state.material||'PLA');
+  const c=cad.printCheck(solved,$('bed').value.split(',').map(Number)),g=grams(),[density]=material(),lines=[
+    ['',`${c.size.map(n=>n.toFixed(1)).join(' x ')} mm, ${(solved.volume/1000).toFixed(1)} cm³, about ${g.toFixed(0)} g if solid (${(g/density/2.405).toFixed(1)} m of 1.75 mm filament)`],
+    [c.fits?'good':'bad',c.fits?'Fits the printer bed':'Too big for the printer bed as it stands'],
+    [solved.bodies===1?'good':'bad',solved.bodies===1?'One connected piece':`${solved.bodies} separate pieces`],
+    [c.contact>20?'good':'meh',c.contact>20?`${(c.contact/100).toFixed(1)} cm² flat on the bed`:'Almost nothing sits flat on the bed: use a brim or turn it'],
+    [c.overhang<20?'good':'meh',c.overhang<20?'No steep overhangs found':`${(c.overhang/100).toFixed(1)} cm² overhangs past 45°: it may need supports`]];
+  $('m-check').replaceChildren(...lines.map(([k,t])=>el('li',{className:k,textContent:t})));
+}
+document.querySelectorAll('.material').forEach(s=>{s.append(...Object.keys(MATERIALS).map(n=>el('option',{textContent:n})));s.onchange=()=>{state.material=s.value;if(versions[at])versions[at].state.material=s.value;remember();checks();};});
+$('bed').onchange=checks;
+
+// ---- files ----
+const fileName=()=>state.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'model';
+let downloads=null;if(window.claude)window.claude.use?.('downloads').then(d=>downloads=d);
+function save(ext,data,type){
+  const filename=fileName()+'.'+ext;
+  if(downloads){downloads.save({filename,data}).then(()=>note('Saved'),()=>note('Not saved'));return;}
+  const a=el('a',{href:URL.createObjectURL(new Blob([data],{type})),download:filename});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('save').onclick=()=>save('stl',cad.stl(solved.whole),'model/stl');
+$('save3mf').onclick=()=>save('3mf',cad.threemf(solved.whole),'model/3mf');
+$('savedxf').onclick=()=>save('dxf',cad.dxf(solved.outline),'application/dxf');
+$('savescad').onclick=()=>save('scad',scad,'text/plain');
+$('savejson').onclick=()=>save('json',JSON.stringify(state,null,1),'application/json');
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{const d=JSON.parse(await f.text()),{parts:list,dropped}=cad.clean(d.parts);
+    ctl?.abort();
+    if(!commit({name:String(d.name||'Opened model').slice(0,80),parts:list,material:d.material in MATERIALS?d.material:'PLA',tryIt:tidyScenario(d.tryIt,list),...words(d)},'Open '+f.name))throw new Error('it has no usable parts');
+    note(dropped.length?'Left out: '+dropped.join('; '):'Opened');
+  }catch(e){note('Could not open that file: '+e.message);}
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(scad);note('Copied');}catch{note('Select the code to copy it');}};
 
 // ---- Claude ----
-const num3={type:'array',items:{type:'number'}};
-const SCHEMA={type:'object',additionalProperties:false,required:['reply','parts'],properties:{reply:{type:'string'},parts:{type:'array',items:{type:'object',additionalProperties:false,required:['name','shape','size','position','rotation','color'],properties:{name:{type:'string'},shape:{type:'string',enum:['box','cylinder','sphere']},size:num3,position:num3,rotation:num3,color:{type:'string',description:'hex such as #3377cc'}}}}}};
-const BUILD='You design small 3D printable objects from primitives. Units are mm, Z is up, the object sits on z=0. position is the CENTER of each part; rotation is degrees as in OpenSCAD. size is [x,y,z] for box, [bottom radius, top radius, height] for cylinder, [radius] for sphere. Use at most 60 named parts, each touching the rest. reply is one or two sentences to read aloud.';
-async function claude(system,text,extra){
+const str={type:'string'},num={type:'number'},nums={type:'array',items:num},obj=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties}),arr=items=>({type:'array',items});
+const SCENARIO=obj({title:str,about:str,fixed:{type:'boolean'},props:arr(obj({name:str,shape:{type:'string',enum:['box','cylinder','sphere']},size:nums,position:nums,rotation:nums,color:str,mass_g:num})),watch:str,max_shift_mm:num,max_tilt_deg:num});
+const STEPS=arr(obj({title:str,detail:str})),BOUGHT=arr(obj({name:str,quantity:num,use:str}));
+const SCHEMA=obj({reply:str,done:{type:'boolean'},name:str,parts:arr(obj({name:str,op:{type:'string',enum:['add','subtract']},shape:{type:'string',enum:['box','cylinder','sphere','prism']},size:nums,points:arr(nums),position:nums,rotation:nums,color:{type:'string',description:'hex such as #3377cc'},cuts:arr(str)})),try_it:SCENARIO,steps:STEPS,bought:BOUGHT});
+const TRY=`try_it is a small physics scene that shows the design doing its job. props are loose everyday objects of realistic size and mass_g that rest on, hang from, hit or go into the design; they start just clear of it, never inside it, and fall. Prop size is [x,y,z] for box, [radius,radius,height] for cylinder, [radius] for sphere, with positions in the same axes as the model. fixed is true if the design is screwed or clamped in place. watch is the name of the prop to judge, or "design". max_shift_mm and max_tilt_deg say how far it may move from its start and still count as working.`;
+const BUILD=`You design 3D printable objects from primitives. Units are mm, Z is up, front is -Y, and the object sits on z=0.
+position is the CENTRE of each part, except that a prism is placed by its own origin. rotation is degrees about X, then Y, then Z, as in OpenSCAD.
+size is [x,y,z] for box, [bottom radius, top radius, height] for cylinder, [radius] for sphere, [depth] for prism. A prism is an outline of [x,z] points extruded along Y, centred on y=0: use it for wedges, brackets, slanted walls and any profile. points is [] for other shapes.
+op "add" is solid. op "subtract" removes material: use it for holes, slots, pockets and hollows, and make each cut stick out past the surface it opens. cuts lists the names of the solids a subtract part cuts, or [] for all of them; it is [] for solids.
+Use at most 80 uniquely named parts. Solids must overlap or share a face so the result is one piece. Keep walls at least 2 mm and avoid steep overhangs. Keep parts the request does not touch exactly as they are.
+${TRY}
+steps are 3 to 8 short build steps, from printing to use. bought lists screws or other things to buy, or [].
+reply is one or two plain sentences to read aloud. done is false when you return a model.
+After you answer you may get pictures and measurements of your model. Look for parts that float, miss each other, face the wrong way, or look unlike the request. If it is right, return done true with parts, steps, bought and props empty, and a final reply. Otherwise return the complete corrected model with done false.
+Do not design weapons or weapon parts: return no parts and say so in reply.`;
+const FORMAT=schema=>({format:{type:'json_schema',schema}});
+async function claude(system,messages,extra,signal){
   const key=$('key').value.trim();
-  if(!key)throw new Error('Enter your Claude API key first.');
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-opus-5-6',max_tokens:16000,system,messages:[{role:'user',content:text}],output_config:{effort:'low',...extra}})});
-  const data=await res.json();
+  if(!key){$('keybox').open=true;throw new Error('Enter your Claude API key first.');}
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-opus-5-6',max_tokens:32000,system,messages:typeof messages==='string'?[{role:'user',content:messages}]:messages,output_config:{effort:'low',...extra}})});
+  const data=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(data.error?.message||'Request failed ('+res.status+')');
   if(data.stop_reason!=='end_turn')throw new Error('Claude did not finish ('+data.stop_reason+'). Try again.');
   return data.content.filter(c=>c.type==='text').map(c=>c.text).join('');
 }
-const valid=p=>p.position.length===3&&p.rotation.length===3&&p.size.length===(p.shape==='sphere'?1:3)&&p.size.every(n=>n>=0&&n<2000);
-function speak(t){$('answer').textContent=t;if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
-let busy=false;
-async function ask(){
-  const q=$('prompt').value.trim();if(!q||busy)return;
-  busy=true;$('answer').textContent='Claude is working…';
-  const about=selected,model=JSON.stringify(parts.map(m=>m.userData));
-  try{
-    if(about)speak(await claude('Answer in at most three plain sentences; it will be read aloud.',`Model: ${modelName}. All parts (mm, Z up): ${model}. The user selected the part "${about.userData.name}". Question: ${q}`));
-    else{
-      const out=JSON.parse(await claude(BUILD,`Current model parts: ${model}. Request: ${q}. Return the complete new model.`,{format:{type:'json_schema',schema:SCHEMA}}));
-      const list=out.parts.filter(valid).slice(0,60);
-      if(!list.length)throw new Error('Claude returned no usable parts.');
-      modelName=q;build(list);speak(out.reply);
-    }
-    $('prompt').value='';
-  }catch(e){$('answer').textContent=e.message;}
-  busy=false;
+// keeps only a scenario the simulator can run
+function tidyScenario(s,list){
+  if(!s||!Array.isArray(s.props))return null;
+  const props=s.props.filter(p=>p&&p.shape!=='prism'&&!cad.problem(p)&&p.mass_g>0&&p.mass_g<1e6).slice(0,12).map(p=>({...p,name:String(p.name),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#3377cc'}));
+  if(!props.length||!list.length)return null;
+  return {title:String(s.title||'Try it'),about:String(s.about||''),fixed:!!s.fixed,props,watch:props.some(p=>p.name===s.watch)?s.watch:'design',max_shift_mm:s.max_shift_mm>0?s.max_shift_mm:10,max_tilt_deg:s.max_tilt_deg>0?s.max_tilt_deg:10};
 }
+const words=d=>({steps:(Array.isArray(d.steps)?d.steps:[]).map(s=>({title:String(s?.title||''),detail:String(s?.detail||'')})),bought:(Array.isArray(d.bought)?d.bought:[]).map(b=>({name:String(b?.name||''),quantity:+b?.quantity||1,use:String(b?.use||'')}))});
+
+// six labelled views on one sheet, for Claude to check its own work
+let shooter=null;
+function sheet(){
+  const S=384,out=el('canvas',{width:S*3,height:S*2}),ctx=out.getContext('2d');
+  if(!shooter){shooter=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});shooter.setSize(S,S,false);shooter.setClearColor(0xffffff);}
+  const box=new THREE.Box3();parts.forEach(m=>box.expandByObject(m));const mid=box.getCenter(new THREE.Vector3()),half=span*.55,cam=new THREE.OrthographicCamera(-half,half,half,-half,.1,span*4);
+  const shown=[grid,stage,heat].map(o=>[o,o.visible]),hidden=parts.map(m=>m.visible),was=group.visible;
+  shown.forEach(([o])=>o.visible=false);parts.forEach(m=>m.visible=true);group.visible=true;
+  // outlines, so edges and hollows of one colour stay readable
+  const lines=parts.map(m=>{const l=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),new THREE.LineBasicMaterial({color:0x111111}));m.add(l);return l;});
+  try{
+    [['Front (from -Y)',[0,0,1]],['Right (from +X)',[1,0,0]],['Back (from +Y)',[0,0,-1]],['Top (X right, Y up)',[0,1,0]],['Front left, above',[-.6,.5,.7]],['Back right, below',[.6,-.5,-.7]]].forEach(([label,d],i)=>{
+      cam.up.set(...(d[1]===1?[0,0,-1]:[0,1,0]));cam.position.copy(mid).addScaledVector(new THREE.Vector3(...d).normalize(),span*2);cam.lookAt(mid);
+      shooter.render(scene,cam);const x=i%3*S,y=(i/3|0)*S;ctx.drawImage(shooter.domElement,x,y);ctx.strokeStyle='#999';ctx.strokeRect(x,y,S,S);ctx.fillStyle='#000';ctx.font='16px sans-serif';ctx.fillText(label,x+8,y+22);
+    });
+  }finally{lines.forEach(l=>{l.removeFromParent();l.geometry.dispose();l.material.dispose();});shown.forEach(([o,v])=>o.visible=v);parts.forEach((m,i)=>m.visible=hidden[i]);group.visible=was;}
+  return out.toDataURL('image/jpeg',.85).split(',')[1];
+}
+function facts(dropped){
+  const c=cad.printCheck(solved),b=solved.box;
+  return [`Measured: x ${b.min[0].toFixed(1)} to ${b.max[0].toFixed(1)}, y ${b.min[1].toFixed(1)} to ${b.max[1].toFixed(1)}, z ${b.min[2].toFixed(1)} to ${b.max[2].toFixed(1)} mm; ${solved.bodies} connected piece(s); ${(solved.volume/1000).toFixed(1)} cm3; ${(c.overhang/100).toFixed(1)} cm2 of overhang past 45 degrees.`,
+    ...solved.notes.map(n=>`Problem: ${n}.`),...dropped.map(d=>`Left out because it was invalid: ${d}.`)].join('\n');
+}
+function speak(t){$('answer').textContent=t;if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
+let ctl=null;
+// one Claude job at a time; Stop, undo or a new job ends it
+async function job(work){
+  if(ctl)return;
+  const mine=ctl=new AbortController();$('stop').hidden=false;$('send').disabled=true;$('answer').textContent='Claude is working…';
+  try{await work(mine.signal);}
+  catch(e){$('answer').textContent=mine.signal.aborted?'Stopped. The last finished version is kept.':e.message;}
+  finally{ctl=null;$('stop').hidden=true;$('send').disabled=false;}
+}
+$('stop').onclick=()=>ctl?.abort();
+async function design(q,signal){
+  const messages=[{role:'user',content:`Current model parts: ${JSON.stringify(state.parts)}\nRequest: ${q}\nReturn the complete new model.`}],rounds=+$('rounds').value,base=state;let mineNow=null,reply='',left=[];
+  for(let i=0;i<=rounds;i++){
+    if(i)$('answer').textContent=`Claude is checking its own work (${i} of ${rounds})…`;
+    let text,out;
+    try{text=await claude(BUILD,messages,FORMAT(SCHEMA),signal);out=JSON.parse(text);}
+    catch(e){if(!i||signal.aborted)throw e;reply+=` (The self-check stopped early: ${e.message})`;break;} // keep the version already made
+    if(signal.aborted)throw new Error('stopped');
+    if(state!==(mineNow||base)){reply='You changed the model while Claude was working, so its latest version was not used.';break;}
+    reply=out.reply;
+    const {parts:list,dropped}=cad.clean(out.parts);
+    if(!list.length){if(out.done||!dropped.length)break;if(i)break;throw new Error('None of the parts could be made: '+dropped.join('; '));}
+    const next={name:(out.name||q).slice(0,80),parts:list,material:state.material,tryIt:tidyScenario(out.try_it,list),...words(out)};
+    if(!commit(next,i?`Self-check ${i}: ${next.name}`:q.slice(0,60))){if(i)break;throw new Error('That model came out empty. Try again.');}
+    mineNow=state;left=dropped;
+    if(i<rounds)messages.push({role:'assistant',content:text},{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:sheet()}},{type:'text',text:`This is what you made for the request: ${q}\n${facts(dropped)}\nIs it right?`}]});
+  }
+  speak(reply);
+  if(left.length)$('answer').textContent+=`\n\n${left.length} part(s) could not be made and were left out:\n`+left.join('\n');
+}
+function ask(){
+  const q=$('prompt').value.trim();if(!q)return;
+  const about=chosen();
+  job(async signal=>{
+    if(about)speak(await claude('Answer in at most three plain sentences; it will be read aloud.',`Model: ${state.name}. All parts (mm, Z up): ${JSON.stringify(state.parts)}. The user selected the part "${about.name}". Question: ${q}`,{},signal));
+    else await design(q,signal);
+    $('prompt').value='';
+  });
+}
+// one extra piece for the design that is open now, without touching its shape
+const extra=(ask,schema,put)=>job(async signal=>{
+  const now=state,out=JSON.parse(await claude(`You help someone make and test a 3D printed design. Units are mm, Z is up. ${ask}`,`Design: ${now.name}. Parts: ${JSON.stringify(now.parts)}`,FORMAT(schema),signal));
+  if(state!==now)throw new Error('The model changed while Claude was working. Try again.');
+  put(out);versions[at].state=structuredClone(state);remember();$('answer').textContent='Done.';
+});
+$('t-new').onclick=()=>extra(TRY+(state.tryIt?` Make it different from "${state.tryIt.title}".`:''),obj({try_it:SCENARIO}),o=>{const s=tidyScenario(o.try_it,state.parts);if(!s)throw new Error('Claude returned no usable scene. Try again.');state.tryIt=s;if(openTab()==='try')play();});
+$('m-write').onclick=()=>extra('Write 3 to 8 short build steps, from printing to use, and list anything to buy.',obj({steps:STEPS,bought:BOUGHT}),o=>{Object.assign(state,words(o));panels();});
 $('send').onclick=ask;
 $('prompt').onkeydown=e=>{if(e.key==='Enter')ask();};
 let rec=null;
 function talk(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){$('answer').textContent='Speech input is not supported in this browser. Type instead.';return;}
-  rec?.abort();speechSynthesis?.cancel();
+  rec?.abort();window.speechSynthesis?.cancel();
   rec=new SR();rec.lang='en-US';
   rec.onresult=e=>{$('prompt').value=e.results[0][0].transcript;ask();};
   rec.onerror=e=>$('answer').textContent='Microphone did not start ('+e.error+'). Tap Talk on the screen once, or type.';
   try{rec.start();$('answer').textContent='Listening…';}catch{$('answer').textContent='Tap Talk on the screen once to allow the microphone.';}
 }
 $('talk').onclick=talk;
-if(window.claude){$('mask').hidden=true;$('ai').innerHTML='<p>Claude requests need your own API key and only work in the GitHub Pages version.</p><p id="answer"></p><input id="prompt" hidden>';}
 
-// ---- export ----
-function stl(){
-  let out='solid model\n';
-  for(const m of parts){
-    m.updateMatrix();
-    const c=m.geometry.clone().applyMatrix4(m.matrix),g=c.index?c.toNonIndexed():c,v=g.attributes.position;
-    for(let i=0;i<v.count;i+=3){
-      const tri=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(v,i+k)),n=new THREE.Triangle(...tri).getNormal(new THREE.Vector3());
-      out+=`facet normal ${n.x} ${n.y} ${n.z}\nouter loop\n${tri.map(q=>`vertex ${q.x} ${q.y} ${q.z}`).join('\n')}\nendloop\nendfacet\n`;
-    }
-  }
-  return out+'endsolid model\n';
-}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(scad);note('Copied');}catch{note('Select the code below to copy it');}};
-if(window.claude)window.claude.use?.('downloads').then(dl=>{if(!dl)return;$('save').hidden=false;$('save').onclick=()=>dl.save({filename:'model.stl',data:stl()}).then(()=>note('Saved'),()=>note('Not saved'));});
-else{$('save').hidden=false;$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([stl()],{type:'model/stl'}));a.download='model.stl';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};}
-build(standParts());
+// ---- API key ----
+function keyState(){const k=$('key').value.trim();$('keystate').textContent=k?`Claude API key: saved (ends in ${k.slice(-4)})`:'Claude API key: not set';$('forget').hidden=!k;}
+$('key').value=store.get('key','');$('keybox').open=store.get('keyopen',!$('key').value);keyState();
+$('key').onchange=()=>{const k=$('key').value.trim();if(k){if(!store.set('key',k))note('This browser is blocking storage, so the key is kept only until you leave.');}else store.drop('key');keyState();};
+$('keybox').ontoggle=()=>store.set('keyopen',$('keybox').open);
+$('forget').onclick=()=>{$('key').value='';store.drop('key');keyState();};
+$('rounds').value=store.get('rounds',2);$('rounds').onchange=()=>store.set('rounds',+$('rounds').value);
+if(window.claude){for(const id of ['mask','ai','t-new','m-write'])$(id).style.display='none';}
+
+// ---- start ----
+try{
+  const wasm=await fetch('https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.wasm',{integrity:'sha384-SPUheJLrG02sHmKTLytgUQdqtG6uFHC51VKB065eHJatZjHtw5vQFlZc95yw1a5o'});if(!wasm.ok)throw new Error('download failed ('+wasm.status+')');
+  const lib=await Manifold({wasmBinary:new Uint8Array(await wasm.arrayBuffer())});lib.setup();M=lib.Manifold;
+  const old=store.get('versions',null);let opened=false;
+  try{if(old?.versions?.[old.at]){versions=old.versions;at=old.at;opened=build(structuredClone(versions[at].state));}}catch(e){console.error(e);}
+  if(opened)drawVersions();else{versions=[];at=-1;commit({name:'Phone stand',parts:standParts(),material:'PLA',tryIt:PHONE,steps:standSteps,bought:[]},'Phone stand');}
+  tab('model');
+}catch(e){console.error(e);say('The 3D engine did not load: '+e.message);}
 
 // ---- hand control ----
 const dots=[0,1].map(()=>{const d=document.createElement('i');d.hidden=true;$('dots').append(d);return d;});
 function rotate(dx,dy){const o=camera.position.clone().sub(orbit.target),sp=new THREE.Spherical().setFromVector3(o);
   sp.theta-=dx*.01;sp.phi=Math.min(3,Math.max(.1,sp.phi-dy*.01));camera.position.setFromSpherical(sp).add(orbit.target);orbit.update();}
-function zoom(f){const o=camera.position.clone().sub(orbit.target);o.setLength(Math.min(900,Math.max(90,o.length()*f)));camera.position.copy(orbit.target).add(o);orbit.update();}
+function zoom(f){const o=camera.position.clone().sub(orbit.target);o.setLength(Math.min(orbit.maxDistance,Math.max(orbit.minDistance,o.length()*f)));camera.position.copy(orbit.target).add(o);orbit.update();}
 function pan(dx,dy){const k=2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)/($('view').clientHeight||1);
   camera.updateMatrix();const m=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0).multiplyScalar(-dx*k).add(new THREE.Vector3().setFromMatrixColumn(camera.matrix,1).multiplyScalar(dy*k));
   camera.position.add(m);orbit.target.add(m);orbit.update();}
@@ -213,7 +518,7 @@ function fistClick(){
   const now=performance.now(),before=history.filter(h=>now-h.t>150&&now-h.t<600),h=before.at(-1);
   history=[];
   if(!h||now-twoAt<500||before.some(b=>gap(b,h)>45))return;
-  if(!selected){camera.position.copy(h.cam);orbit.target.copy(h.target);orbit.update();camera.updateMatrixWorld();} // undo drift from curling
+  if($('menu').hidden){camera.position.copy(h.cam);orbit.target.copy(h.target);orbit.update();camera.updateMatrixWorld();} // undo drift from curling
   clickAt(h.x,h.y);
 }
 function frame(hands){
@@ -229,7 +534,7 @@ function frame(hands){
     const next=now.map((t,i)=>({x:pts[i].x+(t.x-pts[i].x)*.45,y:pts[i].y+(t.y-pts[i].y)*.45}));
     const jumped=now.some((t,i)=>gap(t,pts[i])>Math.min(innerWidth,innerHeight)*.35);
     const mid=a=>({x:(a[0].x+a.at(-1).x)/2,y:(a[0].y+a.at(-1).y)/2});
-    if(now.length&&!jumped&&!selected){
+    if(now.length&&!jumped&&$('menu').hidden){
       const a=mid(pts),b=mid(next),dx=b.x-a.x,dy=b.y-a.y;
       if(Math.hypot(dx,dy)>1.5){ // two fingers pan, never rotate
         if(now.length===2)pan(dx,dy);else if(performance.now()-twoAt>300)rotate(dx,dy);}
@@ -240,8 +545,8 @@ function frame(hands){
   dots.forEach((d,i)=>{d.hidden=!pts[i];if(pts[i]){d.style.left=pts[i].x+'px';d.style.top=pts[i].y+'px';}});
   if(pts.length===1){const t=performance.now();history.push({t,x:pts[0].x,y:pts[0].y,cam:camera.position.clone(),target:orbit.target.clone()});history=history.filter(h=>t-h.t<700);}
 }
-let session=0,live;
-function leave(){session++;live?.getTracks().forEach(t=>t.stop());live=null;document.body.classList.remove('full');
+let session=0,live,tracker=null;
+function leave(){session++;live?.getTracks().forEach(t=>t.stop());live=null;tracker?.close();tracker=null;document.body.classList.remove('full');
   $('cam').hidden=true;dots.forEach(d=>d.hidden=true);pts=[];$('hand').disabled=false;say('');
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
 $('exit').onclick=leave;
@@ -256,12 +561,13 @@ $('hand').onclick=async()=>{
     live=stream;const v=$('cam');v.srcObject=stream;v.hidden=false;await v.play();
     say('Loading hand tracking (about 20 MB)…');
     const [{HandLandmarker},model]=await Promise.all([import('./vision_bundle.js'),import('./hand_model.js')]);
-    const tracker=await HandLandmarker.createFromOptions(
+    const made=await HandLandmarker.createFromOptions(
       {wasmLoaderPath:new URL('./vision_wasm_internal.js',location.href).href,wasmBinaryPath:new URL('./vision_wasm_internal.wasm',location.href).href},
       {baseOptions:{modelAssetBuffer:Uint8Array.from(atob(model.default),c=>c.charCodeAt(0))},runningMode:'VIDEO',numHands:2});
-    if(mine!==session)return;
+    if(mine!==session){made.close();return;} // Exit was pressed while it loaded
+    tracker=made;
     say('Raise one or two fingers. Fist to click.');
-    let last=-1;(function loop(){if(mine!==session)return;if(v.currentTime!==last){last=v.currentTime;frame(tracker.detectForVideo(v,performance.now()).landmarks);}requestAnimationFrame(loop);})();
+    let last=-1;(function loop(){if(mine!==session)return;if(v.currentTime!==last){last=v.currentTime;frame(made.detectForVideo(v,performance.now()).landmarks);}requestAnimationFrame(loop);})();
   }catch(e){
     if(mine!==session)return;console.error(e);leave();
     say(stream?'Hand tracking failed to load: '+e.message:'Camera unavailable or not allowed. Open this page over https or localhost and allow the camera.');
