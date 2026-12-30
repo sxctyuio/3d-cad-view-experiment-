@@ -1,6 +1,6 @@
 # 3D CAD viewer with Claude and hand control
 
-Ask Claude for an object, let it check its own work, then test it and print it. Works with touch, mouse or your fingertips through the camera. It opens with a sample phone stand.
+Make an object with Claude or by hand, then test it and print it. Works with touch, mouse or your fingertips through the camera. It opens with a sample phone stand.
 
 ## Put it on GitHub Pages
 1. Push this folder to the `main` branch of a repository.
@@ -12,20 +12,20 @@ Run `python3 -m http.server` in this folder, then open http://localhost:8000.
 Opening `index.html` directly from disk will not work.
 
 ## What it does
-- **Claude:** describe an object. Claude returns parts, then gets six pictures and measurements of the result and corrects it, for up to 3 self-check rounds. Select a part first to ask about it instead.
+- **Make it with Claude:** no key needed. **Copy request** puts your request, the current model and its measurements on the clipboard. Paste that into any Claude chat, then paste the answer back. **Copy picture** gives Claude six views, so it can check and fix the shape.
 - **Model:** solids and cuts (box, cylinder, sphere, prism), with editable sizes, positions and angles.
 - **Try it:** a physics scene of the design doing its job. Tilt the table, change the load and grip, or poke things.
 - **Stress test:** a finite-element estimate of whether it holds, coloured by stress.
 - **Build it:** printability checks, weight, steps, and STL, 3MF, DXF, OpenSCAD and project files.
 - **Versions:** the last 30, kept in the browser, with undo and redo.
 
-## Claude API key
-The key is saved unencrypted in this browser's local storage and sent only to api.anthropic.com. Every page on the same origin can read it, and all project sites under one `username.github.io` share an origin. Use a key with a spending limit, and **Forget key** on a shared computer.
-
 ## Hand gestures
 - One fingertip: move the pointer and rotate.
 - Two fingertips: pan, and spread or close them to zoom.
 - Make a fist: click where you were pointing, or reposition your hand.
+
+The small picture in the corner shows the camera and the joints it found. Pictures are processed on your device and never sent anywhere.
+Tracking runs in its own worker, on the graphics card when it can. Fingers are judged from 3D joints, so your hand can face any way.
 
 ## Limits
 - One rigid design at a time: no hinges or other moving joints, no STEP export and no STL import.
@@ -34,8 +34,10 @@ The key is saved unencrypted in this browser's local storage and sent only to ap
 ## Tests
 `npm i --no-save manifold-3d@4.0.0 @dimforge/rapier3d-compat@0.21.0 && node test/run.mjs`
 
+`node test/hands.mjs` (nothing to install)
+
 ## Files
-`cad.js` geometry and file formats, `fea.js` stress test, `sim.js` physics, `stand.js` sample model, `index.html` everything else.
+`cad.js` geometry and file formats, `fea.js` stress test, `sim.js` physics, `hands.js` finger tracking, `hand-worker.js` runs the hand model, `stand.js` sample model, `index.html` everything else.
 
 ## Third-party parts
 - MediaPipe Tasks Vision 0.10.14 and the hand landmarker model (Apache-2.0, see LICENSE-mediapipe).

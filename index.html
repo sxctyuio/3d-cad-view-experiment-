@@ -27,30 +27,29 @@ button.quiet{background:none;color:var(--fg);border:1px solid #888}button:disabl
 #list{display:flex;flex-wrap:wrap;gap:4px}#list button{margin:0;padding:4px 12px;min-height:40px}#list button[aria-pressed=true]{outline:3px solid var(--ac)}
 .result{font-weight:600}.good{color:#2c8a4b}.bad{color:#cf3a2e}.meh{color:#b17a00}.small{font-size:13px;opacity:.8}
 .scale{height:12px;border-radius:6px;background:linear-gradient(90deg,#2b4bd6,#1fb5c9,#58c04d,#f2c230,#dc3522);max-width:320px}.scale+div{display:flex;justify-content:space-between;max-width:320px;font-size:13px}
-details#keybox{background:var(--card);border-radius:8px;padding:4px 12px;margin:4px 0}#keybox summary{min-height:36px;line-height:36px;cursor:pointer}#keybox input{background:var(--bg)}
+#ai{background:var(--card);border-radius:12px;padding:12px 14px;margin:8px 0}#ai h2{font-size:16px;margin:0 0 4px}#ai input,#ai textarea{background:var(--bg)}#ai p{margin:0 0 6px}
+textarea{font:inherit;box-sizing:border-box;width:100%;padding:8px;border-radius:8px;border:1px solid #888;color:var(--fg);margin:4px 0;resize:vertical}
+#peek{display:none}body.full #peek{display:block;position:fixed;z-index:12;right:8px;top:36px;border-radius:10px;border:1px solid #888}
 #answer{white-space:pre-wrap;max-height:28vh;overflow:auto}#exit,#live{display:none}
 body.full{overflow:hidden}body.full #view{position:fixed;inset:0;height:auto;min-height:0;border-radius:0;z-index:5}
 body.full #exit{display:inline-block}body.full #hand{display:none}
 body.full #bar{position:fixed;z-index:10;left:8px;right:8px;bottom:8px}
 body.full #tabs{position:fixed;z-index:10;left:8px;right:8px;bottom:72px;background:none}body.full #tabs button{background:var(--card);border-radius:8px}
-body.full #ai{position:fixed;z-index:11;left:8px;right:8px;top:36px}
-body.full #ai #keybox,body.full #ai #options,body.full #msg{display:none}body.full #answer{background:var(--card);border-radius:8px;padding:0 8px}
+body.full #ai,body.full #msg{display:none}
 body.full #live{display:block;position:fixed;z-index:12;top:8px;left:12px;font-size:13px}
 body.full #status{position:fixed;z-index:12;top:8px;left:130px;right:8px;margin:0;font-size:13px;pointer-events:none}</style>
 <div id="view"></div>
 <div id="bar"><button id="hand">Start hand control</button><button id="exit">Exit</button><button id="all">Show all</button><button id="undo" class="quiet">Undo</button><button id="redo" class="quiet">Redo</button><span id="msg" role="status"></span></div>
 <span id="live">&#9679; Camera on</span><p id="status" role="status"></p>
-<div id="ai"><details id="keybox"><summary id="keystate">Claude API key</summary>
-<input id="key" type="password" autocomplete="off" placeholder="sk-ant-..." aria-label="Claude API key"><button id="forget" class="quiet">Forget key</button>
-<p class="small">Saved unencrypted in this browser. Any page on the same address, including your other GitHub Pages sites, can read it. Use a key with a spending limit.</p></details>
-<input id="prompt" placeholder="Ask Claude to make something" aria-label="Request for Claude"><button id="talk">Talk</button><button id="send">Send</button><button id="stop" class="quiet" hidden>Stop</button>
-<label id="options" class="small">Self-check rounds <select id="rounds"><option>0</option><option>1</option><option selected>2</option><option>3</option></select> each round is one more API request with pictures</label><p id="answer" aria-live="polite"></p></div>
+<div id="ai"><h2>Make it with Claude</h2><p class="small">Copy the request into any Claude chat, then paste the whole answer back here. The request includes this model and its measurements.</p>
+<input id="prompt" placeholder="A pen cup with a phone slot" aria-label="What to make or change"><div><button id="ask">Copy request</button><button id="shot" class="quiet">Copy picture</button></div>
+<textarea id="reply" rows="2" placeholder="Paste Claude's answer here" aria-label="Claude's answer"></textarea><p id="answer" aria-live="polite"></p></div>
 <div id="tabs" role="tablist"><button role="tab" data-tab="model">Model</button><button role="tab" data-tab="try">Try it</button><button role="tab" data-tab="stress">Stress test</button><button role="tab" data-tab="make">Build it</button><button role="tab" data-tab="history">Versions</button></div>
 <section class="panel" id="p-model" role="tabpanel"><h2>Parts</h2><div id="list"></div>
 <div class="row"><button id="addsolid" class="quiet">Add a solid</button><button id="addcut" class="quiet">Add a cut</button></div><div id="edit"></div><p id="notes" class="small"></p>
 <details><summary>OpenSCAD code</summary><button id="copy" class="quiet">Copy CAD code</button><pre id="code"></pre></details></section>
 <section class="panel" id="p-try" role="tabpanel" hidden><h2 id="t-title"></h2><p id="t-about"></p>
-<div class="row"><button id="t-play">Pause</button><button id="t-reset" class="quiet">Start over</button><button id="t-poke" class="quiet">Poke it</button><button id="t-new" class="quiet">New scenario</button></div>
+<div class="row"><button id="t-play">Pause</button><button id="t-reset" class="quiet">Start over</button><button id="t-poke" class="quiet">Poke it</button></div>
 <div class="row"><label><span>Tilt the table: <b id="t-tiltv">0&deg;</b></span><input id="t-tilt" type="range" min="-45" max="45" value="0"></label><label><span>Load: <b id="t-loadv">1&times;</b></span><input id="t-load" type="range" min="0.25" max="5" step="0.25" value="1"></label><label><span>Grip (friction): <b id="t-gripv">0.5</b></span><input id="t-grip" type="range" min="0" max="1" step="0.05" value="0.5"></label></div>
 <p id="t-result" class="result" role="status"></p><p class="small">Click anything in the scene to poke it. This is a simplified simulation: nothing bends or breaks.</p></section>
 <section class="panel" id="p-stress" role="tabpanel" hidden><h2>Will it hold?</h2>
@@ -61,11 +60,11 @@ body.full #status{position:fixed;z-index:12;top:8px;left:130px;right:8px;margin:
 <p class="small">10 N is about the weight of 1 kg. This is an estimate for a solid part that bends a little. It leaves out infill, weak layer bonds, impact and fatigue, and slanted walls read weaker than they are. Don't rely on it where a break could hurt someone.</p></section>
 <section class="panel" id="p-make" role="tabpanel" hidden><h2>Files</h2><div><button id="save">STL</button><button id="save3mf">3MF</button><button id="savedxf">DXF outline</button><button id="savescad">OpenSCAD</button><button id="savejson" class="quiet">Project</button><button id="open" class="quiet">Open project</button><input id="file" type="file" accept=".json,application/json" hidden></div>
 <div class="row"><label>Material<select class="material"></select></label><label>Printer bed (mm)<select id="bed"><option value="180,180,180">180 x 180 x 180</option><option value="220,220,250" selected>220 x 220 x 250</option><option value="256,256,256">256 x 256 x 256</option><option value="350,350,350">350 x 350 x 350</option></select></label></div>
-<ul id="m-check"></ul><h3>Also needed</h3><ul id="m-bought"></ul><h3>Steps</h3><ol id="m-steps"></ol><button id="m-write" class="quiet">Ask Claude for steps</button></section>
+<ul id="m-check"></ul><h3>Also needed</h3><ul id="m-bought"></ul><h3>Steps</h3><ol id="m-steps"></ol></section>
 <section class="panel" id="p-history" role="tabpanel" hidden><h2>Versions</h2><p class="small">Kept in this browser, newest first.</p><div id="versions"></div></section>
-<p>Hand control: one fingertip moves the pointer and rotates. Two fingertips pan and zoom. Make a fist to click where you were pointing, or to reposition. Click a part to ask about, hide or isolate it.</p>
-<video id="cam" playsinline muted hidden></video><div id="dots"></div>
-<div id="menu" hidden><strong id="partname"></strong><button id="mask">Ask Claude</button><button id="mhide">Hide</button><button id="miso">Isolate</button></div>
+<p>Hand control: one fingertip moves the pointer and rotates. Two fingertips pan and zoom. Make a fist to click where you were pointing, or to reposition. Click a part to hide or isolate it. The small picture shows what the camera sees.</p>
+<video id="cam" playsinline muted hidden></video><canvas id="peek" width="200" height="150" aria-hidden="true"></canvas><div id="dots"></div>
+<div id="menu" hidden><strong id="partname"></strong><button id="mhide">Hide</button><button id="miso">Isolate</button></div>
 <style>pre{background:var(--bg);padding:12px;border-radius:12px;overflow:auto;font-size:12px}</style>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/controls/OrbitControls.js":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js","three/addons/utils/BufferGeometryUtils.js":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js","manifold":"https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"},
@@ -82,6 +81,7 @@ import Manifold from 'manifold';
 import * as cad from './cad.js';
 import {start as startSim,quat,PHONE,dropTest,U} from './sim.js';
 import {standParts,standSteps} from './stand.js';
+import {Hands,choose as pickTips} from './hands.js';
 const $=id=>document.getElementById(id), say=t=>$('status').textContent=t, note=t=>$('msg').textContent=t;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('cad.'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('cad.'+k,JSON.stringify(v));return true;}catch{return false;}},drop(k){try{localStorage.removeItem('cad.'+k);}catch{}}};
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
@@ -135,11 +135,11 @@ function build(next,{keepView=false}={}){
 let versions=[],at=-1;
 function commit(next,label,opts){
   if(!build(next,opts))return false;
-  note('');
+  left=[];  note('');
   versions=versions.slice(0,at+1);versions.push({label,time:Date.now(),state:structuredClone(next)});versions=versions.slice(-30);at=versions.length-1;remember();return true;
 }
 function remember(){while(!store.set('versions',{versions,at})&&versions.length>1){versions.shift();at=Math.max(0,at-1);}drawVersions();}
-function go(i){if(i<0||i>=versions.length)return;ctl?.abort();note('');at=i;build(structuredClone(versions[i].state));remember();}
+function go(i){if(i<0||i>=versions.length)return;left=[];note('');at=i;build(structuredClone(versions[i].state));remember();}
 function drawVersions(){
   $('undo').disabled=at<=0;$('redo').disabled=at>=versions.length-1;
   $('versions').replaceChildren(...versions.map((v,i)=>el('div',{},el('button',{className:'quiet',disabled:i===at,textContent:(i===at?'Now: ':'')+v.label,onclick:()=>go(i)}),el('span',{className:'small',textContent:new Date(v.time).toLocaleString()}))).reverse());
@@ -152,9 +152,9 @@ function select(mesh,x,y){
   if(ghost){group.remove(ghost);ghost.geometry.dispose();ghost.material.dispose();ghost=null;}
   const menu=mesh&&x!==undefined;
   selected=mesh;orbit.enabled=!menu; // nothing moves while the part menu is open
-  $('menu').hidden=!menu;$('prompt').placeholder=mesh?'Ask about this part':'Ask Claude to make something';
+  $('menu').hidden=!menu;
   drawList();
-  if(!mesh){window.speechSynthesis?.cancel();return;}
+  if(!mesh)return;
   mesh.material.emissive.set(0x335577);$('partname').textContent=mesh.userData.name;
   if(menu){$('menu').style.left=Math.max(8,Math.min(x,innerWidth-200))+'px';$('menu').style.top=Math.max(8,Math.min(y,innerHeight-240))+'px';}
 }
@@ -168,7 +168,6 @@ function choose(p){ // from the parts list, where cuts can be picked too
 const chosen=()=>selected?.userData||ghost?.userData;
 $('mhide').onclick=()=>{selected.visible=false;select(null);};
 $('miso').onclick=()=>{for(const m of parts)m.visible=m===selected;select(null);};
-$('mask').onclick=()=>{$('menu').hidden=true;note('');talk();};
 $('all').onclick=()=>parts.forEach(m=>m.visible=true);
 function clickAt(x,y){
   const hitEl=document.elementFromPoint(x,y);
@@ -338,7 +337,6 @@ $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;
   try{const d=JSON.parse(await f.text()),{parts:list,dropped}=cad.clean(d.parts);
-    ctl?.abort();
     if(!commit({name:String(d.name||'Opened model').slice(0,80),parts:list,material:d.material in MATERIALS?d.material:'PLA',tryIt:tidyScenario(d.tryIt,list),...words(d)},'Open '+f.name))throw new Error('it has no usable parts');
     note(dropped.length?'Left out: '+dropped.join('; '):'Opened');
   }catch(e){note('Could not open that file: '+e.message);}
@@ -348,8 +346,7 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(scad);note('
 // ---- Claude ----
 const str={type:'string'},num={type:'number'},nums={type:'array',items:num},obj=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties}),arr=items=>({type:'array',items});
 const SCENARIO=obj({title:str,about:str,fixed:{type:'boolean'},props:arr(obj({name:str,shape:{type:'string',enum:['box','cylinder','sphere']},size:nums,position:nums,rotation:nums,color:str,mass_g:num})),watch:str,max_shift_mm:num,max_tilt_deg:num});
-const STEPS=arr(obj({title:str,detail:str})),BOUGHT=arr(obj({name:str,quantity:num,use:str}));
-const SCHEMA=obj({reply:str,done:{type:'boolean'},name:str,parts:arr(obj({name:str,op:{type:'string',enum:['add','subtract']},shape:{type:'string',enum:['box','cylinder','sphere','prism']},size:nums,points:arr(nums),position:nums,rotation:nums,color:{type:'string',description:'hex such as #3377cc'},cuts:arr(str)})),try_it:SCENARIO,steps:STEPS,bought:BOUGHT});
+const SCHEMA=obj({reply:str,name:str,parts:arr(obj({name:str,op:{type:'string',enum:['add','subtract']},shape:{type:'string',enum:['box','cylinder','sphere','prism']},size:nums,points:arr(nums),position:nums,rotation:nums,color:{type:'string',description:'hex such as #3377cc'},cuts:arr(str)})),try_it:SCENARIO,steps:arr(obj({title:str,detail:str})),bought:arr(obj({name:str,quantity:num,use:str}))});
 const TRY=`try_it is a small physics scene that shows the design doing its job. props are loose everyday objects of realistic size and mass_g that rest on, hang from, hit or go into the design; they start just clear of it, never inside it, and fall. Prop size is [x,y,z] for box, [radius,radius,height] for cylinder, [radius] for sphere, with positions in the same axes as the model. fixed is true if the design is screwed or clamped in place. watch is the name of the prop to judge, or "design". max_shift_mm and max_tilt_deg say how far it may move from its start and still count as working.`;
 const BUILD=`You design 3D printable objects from primitives. Units are mm, Z is up, front is -Y, and the object sits on z=0.
 position is the CENTRE of each part, except that a prism is placed by its own origin. rotation is degrees about X, then Y, then Z, as in OpenSCAD.
@@ -358,20 +355,9 @@ op "add" is solid. op "subtract" removes material: use it for holes, slots, pock
 Use at most 80 uniquely named parts. Solids must overlap or share a face so the result is one piece. Keep walls at least 2 mm and avoid steep overhangs. Keep parts the request does not touch exactly as they are.
 ${TRY}
 steps are 3 to 8 short build steps, from printing to use. bought lists screws or other things to buy, or [].
-reply is one or two plain sentences to read aloud. done is false when you return a model.
-After you answer you may get pictures and measurements of your model. Look for parts that float, miss each other, face the wrong way, or look unlike the request. If it is right, return done true with parts, steps, bought and props empty, and a final reply. Otherwise return the complete corrected model with done false.
+reply is one or two plain sentences about what you made or changed.
+If a picture of the current model is attached, look for parts that float, miss each other, face the wrong way, or look unlike the request, and fix them.
 Do not design weapons or weapon parts: return no parts and say so in reply.`;
-const FORMAT=schema=>({format:{type:'json_schema',schema}});
-async function claude(system,messages,extra,signal){
-  const key=$('key').value.trim();
-  if(!key){$('keybox').open=true;throw new Error('Enter your Claude API key first.');}
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-opus-5-6',max_tokens:32000,system,messages:typeof messages==='string'?[{role:'user',content:messages}]:messages,output_config:{effort:'low',...extra}})});
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok)throw new Error(data.error?.message||'Request failed ('+res.status+')');
-  if(data.stop_reason!=='end_turn')throw new Error('Claude did not finish ('+data.stop_reason+'). Try again.');
-  return data.content.filter(c=>c.type==='text').map(c=>c.text).join('');
-}
 // keeps only a scenario the simulator can run
 function tidyScenario(s,list){
   if(!s||!Array.isArray(s.props))return null;
@@ -381,7 +367,7 @@ function tidyScenario(s,list){
 }
 const words=d=>({steps:(Array.isArray(d.steps)?d.steps:[]).map(s=>({title:String(s?.title||''),detail:String(s?.detail||'')})),bought:(Array.isArray(d.bought)?d.bought:[]).map(b=>({name:String(b?.name||''),quantity:+b?.quantity||1,use:String(b?.use||'')}))});
 
-// six labelled views on one sheet, for Claude to check its own work
+// six labelled views on one sheet, for Claude to check the model against
 let shooter=null;
 function sheet(){
   const S=384,out=el('canvas',{width:S*3,height:S*2}),ctx=out.getContext('2d');
@@ -397,83 +383,40 @@ function sheet(){
       shooter.render(scene,cam);const x=i%3*S,y=(i/3|0)*S;ctx.drawImage(shooter.domElement,x,y);ctx.strokeStyle='#999';ctx.strokeRect(x,y,S,S);ctx.fillStyle='#000';ctx.font='16px sans-serif';ctx.fillText(label,x+8,y+22);
     });
   }finally{lines.forEach(l=>{l.removeFromParent();l.geometry.dispose();l.material.dispose();});shown.forEach(([o,v])=>o.visible=v);parts.forEach((m,i)=>m.visible=hidden[i]);group.visible=was;}
-  return out.toDataURL('image/jpeg',.85).split(',')[1];
+  return out;
 }
-function facts(dropped){
+let left=[]; // parts of the last answer that could not be made
+function facts(){
   const c=cad.printCheck(solved),b=solved.box;
   return [`Measured: x ${b.min[0].toFixed(1)} to ${b.max[0].toFixed(1)}, y ${b.min[1].toFixed(1)} to ${b.max[1].toFixed(1)}, z ${b.min[2].toFixed(1)} to ${b.max[2].toFixed(1)} mm; ${solved.bodies} connected piece(s); ${(solved.volume/1000).toFixed(1)} cm3; ${(c.overhang/100).toFixed(1)} cm2 of overhang past 45 degrees.`,
-    ...solved.notes.map(n=>`Problem: ${n}.`),...dropped.map(d=>`Left out because it was invalid: ${d}.`)].join('\n');
+    ...solved.notes.map(n=>`Problem: ${n}.`),...left.map(d=>`Left out of the last answer because it was invalid: ${d}.`)].join('\n');
 }
-function speak(t){$('answer').textContent=t;if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
-let ctl=null;
-// one Claude job at a time; Stop, undo or a new job ends it
-async function job(work){
-  if(ctl)return;
-  const mine=ctl=new AbortController();$('stop').hidden=false;$('send').disabled=true;$('answer').textContent='Claude is working…';
-  try{await work(mine.signal);}
-  catch(e){$('answer').textContent=mine.signal.aborted?'Stopped. The last finished version is kept.':e.message;}
-  finally{ctl=null;$('stop').hidden=true;$('send').disabled=false;}
+const tell=t=>$('answer').textContent=t;
+$('ask').onclick=async()=>{
+  const q=$('prompt').value.trim();if(!q){tell('Say what to make or change first.');$('prompt').focus();return;}
+  const about=chosen(),text=`${BUILD}\n\nAnswer with one JSON object in a code block and nothing else. It must match this JSON Schema:\n${JSON.stringify(SCHEMA)}\n\nCurrent model, "${state.name}": ${JSON.stringify(state.parts)}\n${facts()}\n${about?`The part selected now is "${about.name}".\n`:''}\nRequest: ${q}\nReturn the complete new model.`;
+  try{await navigator.clipboard.writeText(text);tell('Copied. Paste it into a Claude chat, then paste the answer below.');}
+  catch{$('reply').value=text;$('reply').select();tell('This browser blocked copying. Copy the selected text yourself, then paste the answer over it.');}
+};
+$('shot').onclick=async()=>{
+  const made=new Promise(ok=>sheet().toBlob(ok,'image/png'));
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':made})]);tell('Picture copied. Paste it into the chat with your next request, so Claude can check the shape.');}
+  catch{save('png',await made,'image/png');tell('Picture saved as a file. Attach it to the chat with your next request.');}
+};
+function takeAnswer(text){
+  const a=text.indexOf('{'),b=text.lastIndexOf('}');let out;
+  try{if(a<0||b<a)throw 0;out=JSON.parse(text.slice(a,b+1));}
+  catch{tell('That is not a complete answer. Copy the whole code block from Claude and paste it again.');return false;}
+  const {parts:list,dropped}=cad.clean(Array.isArray(out.parts)?out.parts:[]);
+  if(!list.length){tell(dropped.length?'None of the parts could be made: '+dropped.join('; '):String(out.reply||'That answer has no parts in it.'));return false;}
+  const q=$('prompt').value.trim(),name=String(out.name||q||'Model').slice(0,80);
+  if(!commit({name,parts:list,material:state.material,tryIt:tidyScenario(out.try_it,list),...words(out)},(q||name).slice(0,60))){tell('That model comes out empty: its cuts remove everything.');return false;}
+  left=dropped;$('prompt').value='';
+  tell(String(out.reply||'Done.')+(dropped.length?`\n\n${dropped.length} part(s) could not be made and were left out:\n${dropped.join('\n')}`:''));return true;
 }
-$('stop').onclick=()=>ctl?.abort();
-async function design(q,signal){
-  const messages=[{role:'user',content:`Current model parts: ${JSON.stringify(state.parts)}\nRequest: ${q}\nReturn the complete new model.`}],rounds=+$('rounds').value,base=state;let mineNow=null,reply='',left=[];
-  for(let i=0;i<=rounds;i++){
-    if(i)$('answer').textContent=`Claude is checking its own work (${i} of ${rounds})…`;
-    let text,out;
-    try{text=await claude(BUILD,messages,FORMAT(SCHEMA),signal);out=JSON.parse(text);}
-    catch(e){if(!i||signal.aborted)throw e;reply+=` (The self-check stopped early: ${e.message})`;break;} // keep the version already made
-    if(signal.aborted)throw new Error('stopped');
-    if(state!==(mineNow||base)){reply='You changed the model while Claude was working, so its latest version was not used.';break;}
-    reply=out.reply;
-    const {parts:list,dropped}=cad.clean(out.parts);
-    if(!list.length){if(out.done||!dropped.length)break;if(i)break;throw new Error('None of the parts could be made: '+dropped.join('; '));}
-    const next={name:(out.name||q).slice(0,80),parts:list,material:state.material,tryIt:tidyScenario(out.try_it,list),...words(out)};
-    if(!commit(next,i?`Self-check ${i}: ${next.name}`:q.slice(0,60))){if(i)break;throw new Error('That model came out empty. Try again.');}
-    mineNow=state;left=dropped;
-    if(i<rounds)messages.push({role:'assistant',content:text},{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:sheet()}},{type:'text',text:`This is what you made for the request: ${q}\n${facts(dropped)}\nIs it right?`}]});
-  }
-  speak(reply);
-  if(left.length)$('answer').textContent+=`\n\n${left.length} part(s) could not be made and were left out:\n`+left.join('\n');
-}
-function ask(){
-  const q=$('prompt').value.trim();if(!q)return;
-  const about=chosen();
-  job(async signal=>{
-    if(about)speak(await claude('Answer in at most three plain sentences; it will be read aloud.',`Model: ${state.name}. All parts (mm, Z up): ${JSON.stringify(state.parts)}. The user selected the part "${about.name}". Question: ${q}`,{},signal));
-    else await design(q,signal);
-    $('prompt').value='';
-  });
-}
-// one extra piece for the design that is open now, without touching its shape
-const extra=(ask,schema,put)=>job(async signal=>{
-  const now=state,out=JSON.parse(await claude(`You help someone make and test a 3D printed design. Units are mm, Z is up. ${ask}`,`Design: ${now.name}. Parts: ${JSON.stringify(now.parts)}`,FORMAT(schema),signal));
-  if(state!==now)throw new Error('The model changed while Claude was working. Try again.');
-  put(out);versions[at].state=structuredClone(state);remember();$('answer').textContent='Done.';
-});
-$('t-new').onclick=()=>extra(TRY+(state.tryIt?` Make it different from "${state.tryIt.title}".`:''),obj({try_it:SCENARIO}),o=>{const s=tidyScenario(o.try_it,state.parts);if(!s)throw new Error('Claude returned no usable scene. Try again.');state.tryIt=s;if(openTab()==='try')play();});
-$('m-write').onclick=()=>extra('Write 3 to 8 short build steps, from printing to use, and list anything to buy.',obj({steps:STEPS,bought:BOUGHT}),o=>{Object.assign(state,words(o));panels();});
-$('send').onclick=ask;
-$('prompt').onkeydown=e=>{if(e.key==='Enter')ask();};
-let rec=null;
-function talk(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){$('answer').textContent='Speech input is not supported in this browser. Type instead.';return;}
-  rec?.abort();window.speechSynthesis?.cancel();
-  rec=new SR();rec.lang='en-US';
-  rec.onresult=e=>{$('prompt').value=e.results[0][0].transcript;ask();};
-  rec.onerror=e=>$('answer').textContent='Microphone did not start ('+e.error+'). Tap Talk on the screen once, or type.';
-  try{rec.start();$('answer').textContent='Listening…';}catch{$('answer').textContent='Tap Talk on the screen once to allow the microphone.';}
-}
-$('talk').onclick=talk;
-
-// ---- API key ----
-function keyState(){const k=$('key').value.trim();$('keystate').textContent=k?`Claude API key: saved (ends in ${k.slice(-4)})`:'Claude API key: not set';$('forget').hidden=!k;}
-$('key').value=store.get('key','');$('keybox').open=store.get('keyopen',!$('key').value);keyState();
-$('key').onchange=()=>{const k=$('key').value.trim();if(k){if(!store.set('key',k))note('This browser is blocking storage, so the key is kept only until you leave.');}else store.drop('key');keyState();};
-$('keybox').ontoggle=()=>store.set('keyopen',$('keybox').open);
-$('forget').onclick=()=>{$('key').value='';store.drop('key');keyState();};
-$('rounds').value=store.get('rounds',2);$('rounds').onchange=()=>store.set('rounds',+$('rounds').value);
-if(window.claude){for(const id of ['mask','ai','t-new','m-write'])$(id).style.display='none';}
+$('reply').oninput=()=>{const t=$('reply').value;if(t.trim()&&takeAnswer(t))$('reply').value='';};
+for(const old of ['key','keyopen','rounds'])store.drop(old); // earlier versions saved an API key here
+if(window.claude)$('ai').style.display='none';
 
 // ---- start ----
 try{
@@ -493,81 +436,94 @@ function zoom(f){const o=camera.position.clone().sub(orbit.target);o.setLength(M
 function pan(dx,dy){const k=2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)/($('view').clientHeight||1);
   camera.updateMatrix();const m=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0).multiplyScalar(-dx*k).add(new THREE.Vector3().setFromMatrixColumn(camera.matrix,1).multiplyScalar(dy*k));
   camera.position.add(m);orbit.target.add(m);orbit.update();}
-let twoAt=-1e9; // last time two fingertips were seen
-const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-// isolated fingertips of one hand: raised, and tips that touch each other count as one
-function tips(lm){
-  const v=$('cam'),k=(v.videoHeight||v.naturalHeight||3)/(v.videoWidth||v.naturalWidth||4);
-  const q=lm.map(l=>({x:l.x,y:l.y*k})), size=gap(q[0],q[9])||1, out=[];
-  if(gap(q[4],q[17])>gap(q[3],q[17])*1.1&&gap(q[4],q[5])>size*.5)out.push(4);
-  for(const [t,pip] of [[8,6],[12,10],[16,14],[20,18]])if(gap(q[t],q[0])>gap(q[pip],q[0])*1.15)out.push(t);
-  const groups=[];
-  for(const i of out){const g=groups.find(g=>g.some(j=>gap(q[i],q[j])<size*.25));g?g.push(i):groups.push([i]);}
-  const map=(v,n)=>Math.min(1,Math.max(0,(v-.15)/.7))*n;
-  return groups.map(g=>({x:map(1-g.reduce((a,i)=>a+lm[i].x,0)/g.length,innerWidth),y:map(g.reduce((a,i)=>a+lm[i].y,0)/g.length,innerHeight)}));
-}
-// the two tips farthest apart, else a lone one
-function pick(all){
-  let best=all.slice(0,1),far=0;
-  all.forEach((a,i)=>all.slice(i+1).forEach(b=>{if(gap(a,b)>far){far=gap(a,b);best=[a,b];}}));
-  return best;
-}
-let pts=[],wait=0,history=[];
-// fist = click where the fingertip was resting just before the hand closed
-function fistClick(){
-  const now=performance.now(),before=history.filter(h=>now-h.t>150&&now-h.t<600),h=before.at(-1);
+const eye=new Hands(),gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let pts=[],anchor=[],history=[],twoAt=-1e9,fists=new Set(),seenAt=0;
+// Fist = click where the fingertip pointed before it began to curl.
+function fistClick(t){
+  const best=Math.max(...history.map(h=>h.score)),h=history.findLast(h=>h.score>=best-.15);
+  const steady=h&&history.filter(b=>b.t<=h.t&&h.t-b.t<150).every(b=>gap(b,h)<60);
   history=[];
-  if(!h||now-twoAt<500||before.some(b=>gap(b,h)>45))return;
-  if($('menu').hidden){camera.position.copy(h.cam);orbit.target.copy(h.target);orbit.update();camera.updateMatrixWorld();} // undo drift from curling
+  if(!steady||t-h.t>1400||t-twoAt<400)return;
+  if($('menu').hidden){camera.position.copy(h.cam);orbit.target.copy(h.target);orbit.update();camera.updateMatrixWorld();}
   clickAt(h.x,h.y);
 }
-function frame(hands){
-  let now=pick(hands.flatMap(tips));
-  if(now.length===2)twoAt=performance.now();
-  if(now.length!==pts.length){ // a finger count must hold for 3 frames
-    if(++wait<3)return;
-    if(!now.length&&pts.length===1&&hands.length)fistClick();
-    pts=now;wait=0;
-  }else{
-    wait=0;
-    if(now.length===2&&gap(now[0],pts[0])+gap(now[1],pts[1])>gap(now[1],pts[0])+gap(now[0],pts[1]))now=[now[1],now[0]];
-    const next=now.map((t,i)=>({x:pts[i].x+(t.x-pts[i].x)*.45,y:pts[i].y+(t.y-pts[i].y)*.45}));
-    const jumped=now.some((t,i)=>gap(t,pts[i])>Math.min(innerWidth,innerHeight)*.35);
-    const mid=a=>({x:(a[0].x+a.at(-1).x)/2,y:(a[0].y+a.at(-1).y)/2});
-    if(now.length&&!jumped&&$('menu').hidden){
-      const a=mid(pts),b=mid(next),dx=b.x-a.x,dy=b.y-a.y;
-      if(Math.hypot(dx,dy)>1.5){ // two fingers pan, never rotate
-        if(now.length===2)pan(dx,dy);else if(performance.now()-twoAt>300)rotate(dx,dy);}
-      if(now.length===2){const f=gap(pts[0],pts[1])/(gap(next[0],next[1])||1);if(Math.abs(f-1)>.01)zoom(f);}
-    }
-    pts=next;
+function frame(found,t){
+  const hands=eye.update(found,t),tips=hands.flatMap(h=>h.tips).map(p=>({...p,x:p.x*innerWidth,y:p.y*innerHeight})),now=pickTips(tips,pts);
+  history=history.filter(h=>t-h.t<1800);
+  for(const h of hands){
+    if(h.fist&&!fists.has(h.id)&&history.some(b=>b.hand===h.id))fistClick(t);
+    h.fist?fists.add(h.id):fists.delete(h.id);
   }
-  dots.forEach((d,i)=>{d.hidden=!pts[i];if(pts[i]){d.style.left=pts[i].x+'px';d.style.top=pts[i].y+'px';}});
-  if(pts.length===1){const t=performance.now();history.push({t,x:pts[0].x,y:pts[0].y,cam:camera.position.clone(),target:orbit.target.clone()});history=history.filter(h=>t-h.t<700);}
+  if(now.length===2)twoAt=t;
+  const same=now.length===pts.length&&now.every((p,i)=>p.key===pts[i].key);
+  // a finger on its way into a fist must not drag the view
+  const recent=history.filter(h=>t-h.t<500),curling=now.length===1&&recent.length>0&&now[0].score<Math.max(...recent.map(h=>h.score))-.15;
+  if(!same)anchor=now;
+  else if(now.length&&!curling&&$('menu').hidden){
+    const mid=a=>({x:(a[0].x+a.at(-1).x)/2,y:(a[0].y+a.at(-1).y)/2}),a=mid(anchor),b=mid(now),dx=b.x-a.x,dy=b.y-a.y;
+    if(now.length===2){ // two fingers pan and zoom, never rotate
+      const f=gap(anchor[0],anchor[1])/(gap(now[0],now[1])||1);
+      if(Math.hypot(dx,dy)>1||Math.abs(f-1)>.004){pan(dx,dy);zoom(Math.min(1.25,Math.max(.8,f)));anchor=now;}
+    }else if(t-twoAt<=300)anchor=now;
+    else if(Math.hypot(dx,dy)>1){rotate(dx,dy);anchor=now;}
+  }else if(!curling)anchor=now;
+  pts=now;
+  if(!curling)dots.forEach((d,i)=>{d.hidden=!pts[i];if(pts[i]){d.style.left=pts[i].x+'px';d.style.top=pts[i].y+'px';}});
+  if(now.length===1&&t-twoAt>300)history.push({t,hand:now[0].hand,score:now[0].score,x:now[0].x,y:now[0].y,cam:camera.position.clone(),target:orbit.target.clone()});
+  if(hands.length)seenAt=t;
+  say(!hands.length?(t-seenAt>1500?'No hand seen. Hold one up in front of the camera, in good light.':'Raise one or two fingers. Fist to click.')
+    :now.length===2?'Two fingers: pan and zoom':now.length===1?(curling?'Closing…':'One finger: point and rotate'):hands.some(h=>h.fist)?'Fist':'Hand seen. Raise a finger.');
+  peek(hands);
+}
+// small mirrored camera picture with the tracked joints, so you can see what it sees
+const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+function peek(hands){
+  const c=$('peek'),g=c.getContext('2d'),X=x=>(1-x)*c.width,Y=y=>y*c.height;
+  g.save();g.scale(-1,1);g.drawImage($('cam'),-c.width,0,c.width,c.height);g.restore();
+  g.lineWidth=2;g.strokeStyle='#fff';g.fillStyle='#d9622b';
+  for(const h of hands){
+    for(const b of BONES){g.beginPath();b.forEach((i,k)=>g[k?'lineTo':'moveTo'](X(h.points[i].x),Y(h.points[i].y)));g.stroke();}
+    for(const p of h.tips)for(const i of p.key.split(':')[1].split('+')){g.beginPath();g.arc(X(h.points[i].x),Y(h.points[i].y),5,0,7);g.fill();}
+  }
 }
 let session=0,live,tracker=null;
-function leave(){session++;live?.getTracks().forEach(t=>t.stop());live=null;tracker?.close();tracker=null;document.body.classList.remove('full');
-  $('cam').hidden=true;dots.forEach(d=>d.hidden=true);pts=[];$('hand').disabled=false;say('');
+function leave(){session++;live?.getTracks().forEach(t=>t.stop());live=null;tracker?.terminate();tracker=null;document.body.classList.remove('full');
+  $('cam').hidden=true;dots.forEach(d=>d.hidden=true);pts=[];anchor=[];history=[];fists.clear();eye.hands=[];$('hand').disabled=false;say('');
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
 $('exit').onclick=leave;
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&live)leave();});
 $('hand').onclick=async()=>{
-  const b=$('hand');b.disabled=true;let stream;const mine=++session;
+  $('hand').disabled=true;let stream;const mine=++session;
   document.body.classList.add('full');document.documentElement.requestFullscreen?.().catch(()=>{});
   try{
     say('Starting camera…');
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:60}}});
     if(mine!==session){stream.getTracks().forEach(t=>t.stop());return;}
     live=stream;const v=$('cam');v.srcObject=stream;v.hidden=false;await v.play();
+    if(mine!==session)return;
     say('Loading hand tracking (about 20 MB)…');
-    const [{HandLandmarker},model]=await Promise.all([import('./vision_bundle.js'),import('./hand_model.js')]);
-    const made=await HandLandmarker.createFromOptions(
-      {wasmLoaderPath:new URL('./vision_wasm_internal.js',location.href).href,wasmBinaryPath:new URL('./vision_wasm_internal.wasm',location.href).href},
-      {baseOptions:{modelAssetBuffer:Uint8Array.from(atob(model.default),c=>c.charCodeAt(0))},runningMode:'VIDEO',numHands:2});
-    if(mine!==session){made.close();return;} // Exit was pressed while it loaded
-    tracker=made;
-    say('Raise one or two fingers. Fist to click.');
-    let last=-1;(function loop(){if(mine!==session)return;if(v.currentTime!==last){last=v.currentTime;frame(made.detectForVideo(v,performance.now()).landmarks);}requestAnimationFrame(loop);})();
+    const w=tracker=new Worker('./hand-worker.js');let idle=false,started=false,shown=-1;
+    await new Promise((ok,fail)=>{
+      const broke=text=>{if(mine!==session)return;if(!started)fail(new Error(text));else{leave();say('Hand tracking stopped: '+text);}};
+      w.onerror=e=>broke(e.message||'this browser could not run it');
+      w.onmessage=({data})=>{
+        if(mine!==session)return;
+        if(data.error)return broke(data.error);
+        idle=true;
+        if(data.ready){started=true;seenAt=performance.now();ok();}else frame(data.hands,data.t);
+      };
+      w.postMessage({start:true});
+    });
+    // always the newest picture, and only when the tracker is free, so it never falls behind
+    const send=async()=>{
+      if(mine!==session)return;
+      if(idle&&v.currentTime!==shown&&v.readyState>1){
+        idle=false;shown=v.currentTime;const t=performance.now();
+        try{const f=await createImageBitmap(v);if(mine!==session){f.close();return;}w.postMessage({frame:f,t},[f]);}catch{idle=true;}
+      }
+      requestAnimationFrame(send);
+    };
+    send();
   }catch(e){
     if(mine!==session)return;console.error(e);leave();
     say(stream?'Hand tracking failed to load: '+e.message:'Camera unavailable or not allowed. Open this page over https or localhost and allow the camera.');
